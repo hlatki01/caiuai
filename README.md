@@ -26,16 +26,13 @@ Quando a luz ou a água acaba, a pessoa precisa saber três coisas: se é só na
 ## Como funciona
 
 ```mermaid
-flowchart LR
+flowchart TB
   Copel -->|a cada 2 min| Coleta
   Sanepar -->|a cada 10 min| Coleta
   Coleta --> PG[(PostgreSQL<br/>histórico e fila)]
   Moradores -->|relatos| PG
   PG --> Site[Site e PWA]
-  PG --> Entrega[Entrega de avisos]
-  Entrega --> E-mail
-  Entrega --> WhatsApp
-  Entrega --> Push[Web Push]
+  PG --> Avisos[E-mail, WhatsApp<br/>e Web Push]
 ```
 
 | Parte | Tecnologia |
