@@ -6,7 +6,8 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
-const SERVIDOR = "homelab";
+// CAIUAI_SERVIDOR=homelab-lan usa a rede local quando o Tailscale está desligado.
+const SERVIDOR = process.env.CAIUAI_SERVIDOR || "homelab";
 const APP = "/home/hlatki/caiuai";
 const SITE = "https://caiuai.guilhermeh.me";
 const ITENS = ["server.js", "provedores.js", "verificar-provedores.js", "package.json", "package-lock.json",
