@@ -1,4 +1,5 @@
 import { ArrowUpRight } from "lucide-react";
+import { abrirPrivacidade } from "@/components/AvisoPrivacidade";
 import { Logo } from "@/components/Logo";
 import { aoNavegar } from "@/lib/rota";
 
@@ -11,6 +12,7 @@ export function Footer() {
           <p className="mt-2 text-xs">Serviço independente · Paraná</p>
           <p className="mt-1 flex gap-4 text-xs">
             {[["/privacidade", "Privacidade"], ["/termos", "Termos de uso"]].map(([href, nome]) => <a key={href} href={href} onClick={aoNavegar} className="flex min-h-7 items-center hover:underline">{nome}</a>)}
+            <button type="button" onClick={abrirPrivacidade} className="min-h-7 cursor-pointer hover:underline">Cookies</button>
           </p>
         </div>
         <p className="text-xs leading-5">Endereços e mapas<br />IBGE, Esri, ViaCEP e OpenStreetMap</p>

@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { ArrowUp } from "lucide-react";
+import { AvisoPrivacidade } from "@/components/AvisoPrivacidade";
 import { FaixaApp } from "@/components/FaixaApp";
 import { Footer } from "@/components/Footer";
 import { Navbar } from "@/components/Navbar";
@@ -60,6 +61,7 @@ export default function App() {
       </main>
       {rota.pagina !== "admin" && <Footer />}
       <VoltarAoTopo />
+      {rota.pagina !== "admin" && <AvisoPrivacidade />}
     </div>
   );
 }

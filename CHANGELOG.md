@@ -3,6 +3,7 @@
 ## Administração (26/12/2026)
 - O acesso ao `/admin` usa só nome e senha. O código do autenticador foi retirado.
 - Login centralizado e sem rolagem.
+- Aviso de privacidade e cookies na primeira visita, com opção de recusar a contagem de visitas.
 - Aceite da política e dos termos obrigatório para avisos por e-mail e WhatsApp e para a conta, com data e versão guardadas.
 - Quem só consulta não recebe mais cookie nosso.
 - Aba Acessos: visitantes, páginas, consultas, cidades, origens, aparelhos, horários e entrega dos avisos, de 24 horas a 12 meses.

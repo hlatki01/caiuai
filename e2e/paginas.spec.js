@@ -76,3 +76,32 @@ test("administração: entra, modera e ajusta", async ({ page, servidor }) => {
   await page.getByRole("button", { name: "Sair" }).click();
   await expect(page.getByLabel("Senha")).toBeVisible();
 });
+
+test.describe("primeira visita", () => {
+  test.use({ contagem: null });
+  test("aviso de privacidade: aparece ao entrar, guarda a escolha e recusar para a contagem", async ({ page, servidor }) => {
+    const aviso = page.getByRole("complementary", { name: "Privacidade e cookies" });
+    const visitas = async () => (await servidor.sql("select count(*)::int as n from acessos"))[0].n;
+    await Promise.all([page.waitForResponse("**/api/acesso"), page.goto("/ranking")]);
+    await expect(aviso).toBeInViewport({ ratio: 0.95 });
+    const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+    expect(violations.map(v => `${v.id} ${v.nodes[0].target}`)).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    await aviso.getByRole("button", { name: "Aceitar" }).click();
+    await expect(aviso).toHaveCount(0);
+    await Promise.all([page.waitForResponse("**/api/acesso"), page.reload()]);
+    await expect(page.getByRole("button", { name: "Cookies", exact: true })).toBeVisible();
+    await expect(aviso).toHaveCount(0);
+    await page.getByRole("button", { name: "Cookies", exact: true }).click();
+    await aviso.getByRole("button", { name: "Recusar contagem" }).click();
+    const antes = await visitas();
+    await page.goto("/termos");
+    await expect(page.getByRole("heading", { name: "Termos de uso", level: 1 })).toBeVisible();
+    await page.waitForLoadState("networkidle");
+    expect(await visitas()).toBe(antes);
+    await expect(aviso).toHaveCount(0);
+    await page.goto("/admin");
+    await expect(page.getByLabel("Senha")).toBeVisible();
+    await expect(aviso).toHaveCount(0);
+  });
+});

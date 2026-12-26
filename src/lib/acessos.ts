@@ -1,6 +1,17 @@
 let primeira = true;
 
+const CHAVE = "contagem-de-visitas";
+let escolha: string | null = null;
+try { escolha = localStorage.getItem(CHAVE); } catch { /* sem armazenamento */ }
+/** "sim", "nao" ou nulo, enquanto a pessoa não escolheu no aviso de privacidade. */
+export const escolhaDeContagem = () => escolha;
+export function guardarEscolha(aceita: boolean) {
+  escolha = aceita ? "sim" : "nao";
+  try { localStorage.setItem(CHAVE, escolha); } catch { /* vale até fechar a página */ }
+}
+
 function enviar(dados: object) {
+  if (escolha === "nao") return;
   const instalado = matchMedia("(display-mode: standalone)").matches;
   // Contagem não pode atrapalhar quem usa o site: falhou, segue.
   fetch("/api/acesso", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...dados, instalado }) }).catch(() => {});

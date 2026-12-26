@@ -23,7 +23,7 @@ export function Privacidade() {
         <li><strong>Notificações do aparelho:</strong> o endereço de entrega gerado pelo seu navegador.</li>
         <li><strong>Conta opcional:</strong> e-mail e locais salvos, para usar em outros aparelhos. Não há senha.</li>
         <li><strong>Relatos:</strong> serviço, rua ou bairro informado e horário. São públicos e não mostram quem relatou. Não guardamos a sua posição.</li>
-        <li><strong>Visitas:</strong> página aberta, cidade consultada, site de onde você veio e tipo de aparelho, para saber o que melhorar. Não guardamos o IP, a rua nem o bairro. Um código que muda todo dia evita contar você duas vezes, e o segredo que o gera nunca é gravado.</li>
+        <li><strong>Visitas:</strong> página aberta, cidade consultada, site de onde você veio e tipo de aparelho, para saber o que melhorar. Não guardamos o IP, a rua nem o bairro. Um código que muda todo dia evita contar você duas vezes, e o segredo que o gera nunca é gravado. Você pode recusar essa contagem no aviso que aparece ao entrar ou depois, em “Cookies”, no rodapé.</li>
         <li><strong>Segurança:</strong> um código aleatório do navegador e um código derivado do endereço IP, que muda todo dia e é apagado em 7 dias, para conter abuso nos relatos.</li>
       </ul>
       <h2>O que fica no seu aparelho</h2>

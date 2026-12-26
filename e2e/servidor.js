@@ -12,6 +12,8 @@ export { expect } from "@playwright/test";
 export const test = base.extend({
   /** O que as fontes respondem já na primeira leitura. */
   cenarioInicial: [{}, { option: true }],
+  /** A escolha no aviso de privacidade. Nulo: primeira visita, com o aviso na tela. */
+  contagem: ["sim", { option: true }],
   servidor: [async ({ cenarioInicial }, use, info) => {
     const porta = 3200 + info.parallelIndex;
     const nome = `e2e_${info.parallelIndex}`;
@@ -87,7 +89,8 @@ export const test = base.extend({
   }, { auto: true }],
   baseURL: async ({ servidor }, use) => use(servidor.url),
   // Mapas de fundo não fazem parte do que está sendo testado.
-  context: async ({ context, servidor }, use) => {
+  context: async ({ context, servidor, contagem }, use) => {
+    if (contagem) await context.addInitScript(v => { try { localStorage.setItem("contagem-de-visitas", v); } catch { /* página em branco */ } }, contagem);
     await context.route(url => url.origin !== servidor.url, rota => rota.abort());
     await use(context);
   },
