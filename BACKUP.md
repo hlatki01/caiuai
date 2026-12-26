@@ -1,7 +1,8 @@
 # Cópias de segurança
 
 - **Hoje:** uma cópia a cada publicação, em `/home/hlatki/caiuai-copias/<data>/`: `dados.tar.gz` (`data/` e `.env`) e `app.tar.gz`.
-- **Ainda falta (etapa 2):** cópia diária automática, teste de restauração e destino fora do homelab. Hoje, uma falha do disco leva os dados e as cópias.
+- **Ainda falta (etapa 2):** cópia diária automática e teste de restauração.
+- **Adiado até haver usuários:** destino fora do homelab. Uma falha do disco leva os dados e as cópias.
 
 Restaurar os dados substitui inscrições e relatos feitos depois da cópia:
 

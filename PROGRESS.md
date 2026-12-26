@@ -14,11 +14,11 @@
 ## Decisões
 - Sem conta obrigatória, sem serviços pagos, internet começa por relatos.
 - PostgreSQL próprio, com a fila de avisos nele. Sem Redis.
+- Código público em https://github.com/hlatki01/caiuai, com testes a cada envio. A publicação continua manual.
+- Cópia fora do homelab adiada: ainda não há usuários (26/12/2026). Rever antes de divulgar o site.
 - Toda publicação pede o OK do dono do projeto.
 
 ## Aguardando decisão
-- GitHub privado com CI, ou só git local (em uso por enquanto).
-- Destino das cópias fora do homelab (etapa 2).
 - `/admin` por Cloudflare Access ou senha com TOTP (etapa 9).
 
 ## Problemas encontrados

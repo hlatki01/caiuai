@@ -1,0 +1,39 @@
+name: Testes
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  servidor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm test
+      - run: npm run typecheck
+      - run: npm audit --omit=dev
+  navegador:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { perfil: chromium, motor: chromium }
+          - { perfil: firefox, motor: firefox }
+          - { perfil: webkit, motor: webkit }
+          - { perfil: tablet, motor: webkit }
+          - { perfil: celular-escuro, motor: chromium }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install --with-deps ${{ matrix.motor }}
+      - run: npx playwright test --project=${{ matrix.perfil }} --workers=2
