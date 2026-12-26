@@ -33,7 +33,7 @@ export const test = base.extend({
     const filho = spawn(process.execPath, ["--import", "./homologacao/simulador.js", "server.js"], {
       cwd: pasta, stdio: ["ignore", "pipe", "inherit"],
       env: { ...process.env, PORT: String(porta), CAIUAI_HOST: "127.0.0.1", CAIUAI_TUNNEL: "", PUBLIC_URL: url, DATABASE_URL: banco,
-        COLETA_ENERGIA_MS: "700", COLETA_AGUA_MS: "700", FONTES_SIMULADAS: "1" },
+        COLETA_ENERGIA_MS: "700", PRAZO_AUSENCIA_MS: "0", COLETA_AGUA_MS: "700", FONTES_SIMULADAS: "1" },
     });
     const cliente = new pg.Client(banco);
     try {

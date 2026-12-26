@@ -27,7 +27,8 @@ export function Andamento({ inicio, previsao }: { inicio: string | null; previsa
 }
 
 const quando = (v: string | null) => (v ? fmtHoraIso(v) : "sem previsão");
-function descrever(e: Ocorrencia["eventos"][number]): string {
+function descrever(e: Ocorrencia["eventos"][number], i: number): string {
+  if (e.tipo === "registrada" && i > 0) return "Voltou à lista da fonte oficial";
   if (e.tipo === "registrada") return `Identificada pelo CaiuAI${e.para ? `, com previsão para ${quando(e.para)}` : ", sem previsão"}`;
   if (e.tipo === "previsao") return e.de ? `Previsão mudou de ${quando(e.de)} para ${quando(e.para)}` : `Previsão informada: ${quando(e.para)}`;
   if (e.tipo === "equipe") return `Equipe: ${e.para ?? "sem informação"}`;
@@ -53,7 +54,7 @@ export function LinhaDoTempo({ id }: { id: number }) {
       {erro ? <p role="alert" className="mt-2">Não foi possível carregar a linha do tempo.</p> : !dados ? <p className="mt-2 text-muted-foreground">Carregando…</p> : (
         <ol className="mt-3 ml-1.5 space-y-3 border-l-2 border-border pl-4">
           <li><span className="block text-xs text-muted-foreground">{fmtHoraIso(dados.inicio)}</span>Início informado pela fonte</li>
-          {dados.eventos.map((e, i) => <li key={i}><span className="block text-xs text-muted-foreground">{fmtHoraIso(e.em)}</span>{descrever(e)}</li>)}
+          {dados.eventos.map((e, i) => <li key={i}><span className="block text-xs text-muted-foreground">{fmtHoraIso(e.em)}</span>{descrever(e, i)}</li>)}
         </ol>
       )}
     </details>

@@ -10,6 +10,13 @@ export const INTERVALO_AGUA = inteiroDoAmbiente("COLETA_AGUA_MS", 10 * MIN, 500)
 /** Depois disso, uma leitura é tratada como desatualizada. */
 const VALIDADE_ENERGIA = Math.max(10 * MIN, 3 * INTERVALO_ENERGIA);
 const RAIO_METROS = 600;
+/**
+ * A Copel tira e devolve a mesma ocorrência enquanto atualiza os bairros. Em 26/12/2026, 32 de 36 voltaram em até 15 minutos.
+ * Só depois desse prazo a ausência vale como retorno do serviço.
+ */
+const prazoDeAusencia = () => inteiroDoAmbiente("PRAZO_AUSENCIA_MS", 15 * MIN, 0);
+/** Se ainda assim ela voltar neste prazo, é a mesma ocorrência, e não uma nova. */
+const REABERTURA = "2 hours";
 
 /** Identifica um endereço para a Sanepar pelo ponto consultado: "Minha localização" não é um só lugar. */
 export const escopoDoLocal = pontos => pontos.map(p => p.map(n => n.toFixed(4)).join(",")).sort().join(";");
@@ -120,9 +127,16 @@ export async function coletarEnergia() {
   await transacao(async q => {
     const abertas = new Map((await q("select * from ocorrencias where servico = 'energia' and fim is null for update"))
       .map(o => [chaveDe(o), o]));
+    const encerradas = new Map((await q("select * from ocorrencias where servico = 'energia' and fim > $1::timestamptz - $2::interval order by fim", [agora, REABERTURA]))
+      .map(o => [chaveDe(o), o]));
     const vistas = [];
     for (const item of itens) {
-      const aberta = abertas.get(chaveDe(item));
+      const volta = !abertas.has(chaveDe(item)) && encerradas.get(chaveDe(item));
+      if (volta) {
+        await q("update ocorrencias set fim = null, fim_impreciso = false where id = $1", [volta.id]);
+        await q("insert into ocorrencia_eventos (ocorrencia_id, em, tipo, para) values ($1, $2, 'registrada', $3)", [volta.id, agora, item.previsao]);
+      }
+      const aberta = volta || abertas.get(chaveDe(item));
       if (!aberta) {
         await abrir(q, "energia", item, agora);
         continue;
@@ -133,7 +147,7 @@ export async function coletarEnergia() {
     }
     await q("update ocorrencias set vista_ultima = $2, ausente_desde = null where id = any($1)", [vistas, agora]);
     const ausentes = [...abertas.values()];
-    await encerrar(q, ausentes.filter(o => o.ausente_desde).map(o => o.id), INTERVALO_ENERGIA);
+    await encerrar(q, ausentes.filter(o => o.ausente_desde && agora - o.ausente_desde >= prazoDeAusencia()).map(o => o.id), INTERVALO_ENERGIA);
     await q("update ocorrencias set ausente_desde = $2 where id = any($1) and fim is null",
       [ausentes.filter(o => !o.ausente_desde).map(o => o.id), agora]);
     await anotarCobertura(q, "copel", "PR", agora, INTERVALO_ENERGIA);
@@ -156,7 +170,10 @@ export function atinge(o, municipio, pontos, bairro) {
     distanciaDaOcorrencia(o, pontos) <= RAIO_METROS);
 }
 
+/** Tudo que ainda não encerrou, inclusive o que saiu da lista há pouco. É a base dos avisos. */
 export const energiaAberta = () => energia.lista;
+/** O que a Copel lista agora. É o que as telas mostram. */
+export const energiaListada = () => energia.lista.filter(o => !o.ausente_desde);
 export const energiaAtualizadaEm = () => energia.em;
 export const energiaAtual = () => !!energia.em && Date.now() - tempo(energia.em) <= VALIDADE_ENERGIA;
 
@@ -166,7 +183,7 @@ function montarEnergia(municipio, pontos, bairro) {
     return { ok: false, erro: "Não foi possível consultar a Copel agora. Tente novamente em instantes.", atualizadoEm,
       bairroAproximado: bairro, interrupcoes: [] };
   }
-  const interrupcoes = energia.lista.filter(o => o.municipio === municipio.nome).map(o => {
+  const interrupcoes = energiaListada().filter(o => o.municipio === municipio.nome).map(o => {
     const metros = distanciaDaOcorrencia(o, pontos);
     const noBairro = !!bairro && compacto(o.bairro) === compacto(bairro);
     return {

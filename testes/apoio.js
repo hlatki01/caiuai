@@ -33,7 +33,7 @@ export async function subir(nome, arquivos = {}) {
   fs.copyFileSync(path.join(RAIZ, "data/municipios_pr.json"), path.join(pasta, "data/municipios_pr.json"));
   for (const [arq, dados] of Object.entries(arquivos)) fs.writeFileSync(path.join(pasta, "data", arq), JSON.stringify(dados));
   process.chdir(pasta);
-  Object.assign(process.env, { DATABASE_URL: await criarBanco(nome), PUBLIC_URL: "https://teste.invalid", CAIUAI_TUNNEL: "",
+  Object.assign(process.env, { DATABASE_URL: await criarBanco(nome), PUBLIC_URL: "https://teste.invalid", CAIUAI_TUNNEL: "", PRAZO_AUSENCIA_MS: "0",
     RESEND_API_KEY: "teste", EMAIL_FROM: "teste@example.org", EVOLUTION_SSH_HOST: "", EVOLUTION_API_URL: "https://evolution.invalid",
     EVOLUTION_API_KEY: "teste", EVOLUTION_INSTANCE: "teste" });
 

@@ -43,14 +43,38 @@ test("coleta, histórico e estatísticas", async t => {
     await app.cicloEnergia();
     fontes.copel = [];
     await app.cicloEnergia();
-    assert.equal((await api(url)).corpo.energia.interrupcoes.length, 1, "uma ausência não encerra");
+    assert.equal((await api("ocorrencia?id=" + id)).corpo.fim, null, "uma ausência não encerra");
+    assert.equal((await api(url)).corpo.energia.interrupcoes.length, 0, "a tela mostra só o que está na lista");
     await app.cicloEnergia();
-    assert.equal((await api(url)).corpo.energia.interrupcoes.length, 0);
     ({ corpo } = await api("ocorrencia?id=" + id));
     assert.deepEqual(corpo.eventos.map(e => e.tipo), ["registrada", "previsao", "equipe", "consumidores", "encerrada"]);
     assert.equal(corpo.consumidores_max, 80);
     assert.equal(corpo.fim_impreciso, false);
     assert.equal((await api("ocorrencia?id=abc")).status, 404);
+  });
+
+  await t.test("ocorrência que some e volta é a mesma, e só encerra depois do prazo", async t => {
+    process.env.PRAZO_AUSENCIA_MS = "900000";
+    t.after(() => { process.env.PRAZO_AUSENCIA_MS = "0"; });
+    const linhas = () => consulta("select id, fim, ausente_desde from ocorrencias where codigo = 'vai-e-volta'");
+    const ler = async lista => { fontes.copel = lista; await app.cicloEnergia(); };
+    const o = energia({ id_ocorrencia: "vai-e-volta" });
+    await ler([o]);
+    for (let i = 0; i < 3; i++) await ler([]);
+    assert.equal((await linhas())[0].fim, null, "três leituras em menos de 15 minutos não encerram");
+    await ler([o]);
+    assert.equal((await linhas())[0].ausente_desde, null);
+    await ler([]);
+    await consulta("update ocorrencias set ausente_desde = ausente_desde - interval '16 minutes', vista_ultima = vista_ultima - interval '16 minutes' where codigo = 'vai-e-volta'");
+    await ler([]);
+    const [encerrada] = await linhas();
+    assert.ok(encerrada.fim, "encerra depois do prazo");
+    assert.ok(Date.now() - encerrada.fim > 15 * 60000, "o fim é o momento em que sumiu");
+    await ler([o]);
+    const depois = await linhas();
+    assert.equal(depois.length, 1, "voltou em menos de 2 horas: não é outra");
+    assert.equal(depois[0].fim, null);
+    fontes.copel = [];
   });
 
   await t.test("atinge por bairro ou por distância, só na mesma cidade", async () => {

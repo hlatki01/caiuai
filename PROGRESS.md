@@ -1,25 +1,30 @@
 # Progresso
 
-**Etapa atual:** 1, base segura. Concluída e publicada.
-**Última publicação:** 26/12/2026, `producao-2026-12-26-1-g1e75eb2`, com 4 inscrições antes e depois e um único erro 502 durante a troca.
-**Próximo passo:** etapa 2, PostgreSQL.
-
-## Concluído
-- Git, documentos, homologação, testes de navegador e script de publicação com reversão.
+**Etapa atual:** as 9 etapas do `ROADMAP.md` estão publicadas.
+**Próximo passo:** as pendências abaixo, que dependem do dono do projeto, e acompanhar o histórico: o ranking de 7 dias aparece a partir de 02/01/2027.
 
 ## Testes executados em 26/12/2026
-- Servidor 14/14, navegador 50/50, typecheck, build e auditoria sem vulnerabilidades.
-- Ensaio da publicação no Docker local: versão boa entra; quebrada volta sozinha; corrompida e a que não compila não entram; reversão manual funciona; dados e `.env` intactos.
+- Servidor 60/60. Navegador 115/115 em Chromium, Firefox, WebKit, tablet e celular escuro. Typecheck, build e auditoria sem vulnerabilidades.
+- Acessibilidade: nenhuma violação WCAG 2.2 A ou AA apontada pelo axe nas telas principais.
+- Lighthouse no celular: início 98, cidade 97, ranking 96, mapa 84 (limitado pelas imagens do OpenStreetMap). Acessibilidade e SEO 100.
+- Carga local, com o volume do estado e 40 conexões: 1.589 pedidos por segundo, 95% em até 79 ms, nenhuma falha.
+- Cópia do Azure restaurada e idêntica à produção.
+
+## Não testado
+- Web Push em aparelho físico, leitores de tela com pessoas e reversão executada no próprio homelab (só no ensaio local).
+
+## Pendências do dono do projeto
+- Criar o acesso ao `/admin` (`DEPLOY.md`).
+- Revisão jurídica da privacidade e dos termos, com um contato privado para pedidos da LGPD.
 
 ## Decisões
-- Sem conta obrigatória, sem serviços pagos, internet começa por relatos.
+- Sem conta obrigatória, sem serviços pagos, internet só por relatos.
 - PostgreSQL próprio, com a fila de avisos nele. Sem Redis.
+- `/admin` com senha e autenticador no próprio sistema, por falta de preferência entre isso e o Cloudflare Access.
+- Água só nos endereços com aviso ativo: a Sanepar recusa a consulta do estado inteiro e não contornamos.
 - Código público em https://github.com/hlatki01/caiuai, com testes a cada envio. A publicação continua manual.
-- Cópia diária em um servidor do Azure, pelo cron do homelab (`BACKUP.md`). Restauração testada em 26/12/2026.
-- Toda publicação pede o OK do dono do projeto.
-
-## Aguardando decisão
-- `/admin` por Cloudflare Access ou senha com TOTP (etapa 9).
 
 ## Problemas encontrados
 - A primeira versão da reversão automática não disparava. O ensaio revelou e foi corrigida.
+- A Copel tira e devolve a mesma ocorrência. Nos primeiros 43 minutos de coleta isso criou 34 linhas repetidas no histórico, que foram mantidas. A regra nova evita outras.
+- A política de segurança bloqueou o Cloudflare Web Analytics por alguns minutos na primeira publicação. Corrigido.

@@ -16,7 +16,7 @@
 
 ## Regras que não podem quebrar
 - Fonte fora do ar é "sem dados", nunca "normal". Lista da Copel que zera de uma vez é tratada como falha.
-- Uma ocorrência só encerra depois de faltar em duas leituras boas seguidas.
+- Uma ocorrência só encerra depois de faltar em duas leituras boas seguidas e, na energia, por 15 minutos: a Copel tira e devolve a mesma ocorrência. Se voltar em até 2 horas, é a mesma, e não uma nova. As telas mostram só o que está na lista agora.
 - Estatística só conta o tempo realmente lido (tabela `cobertura`). O ranking exige 7 dias e 80% do período.
 - A primeira leitura de um local só guarda a referência, sem avisar. Envio de resultado incerto não é repetido.
 - O nome da rua de quem consulta não aparece em mapa, cartão ou página pública. O ponto da água no mapa é o do bairro.

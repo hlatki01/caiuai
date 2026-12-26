@@ -2,7 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { consulta, uma } from "./banco.js";
-import { atinge, energiaAberta, energiaAtual, energiaAtualizadaEm } from "./coleta.js";
+import { atinge, energiaListada, energiaAtual, energiaAtualizadaEm } from "./coleta.js";
 import { radarAberto } from "./comunidade.js";
 import { bairroPorSlug, MUNICIPIOS, municipioPorSlug } from "./enderecos.js";
 import { publicUrl } from "./envio.js";
@@ -25,7 +25,7 @@ export async function dadosDaCidade(cidade, bairroSlug = null) {
   if (!m || (bairroSlug && !b)) return null;
   const agora = Date.now();
   const local = b && { municipio: m.nome, pontos: [[b.lat, b.lon]], bairro: b.bairro };
-  const abertas = energiaAberta().filter(o => o.municipio === m.nome && (!b || atinge(o, m.nome, local.pontos, b.bairro)));
+  const abertas = energiaListada().filter(o => o.municipio === m.nome && (!b || atinge(o, m.nome, local.pontos, b.bairro)));
   const [monitorado, passadas, radar, agua, relatos] = await Promise.all([
     periodosMonitorados("energia", "PR", agora - 30 * DIA, agora),
     b ? ocorrenciasDoLocal("energia", local, agora - 30 * DIA, agora)

@@ -1,6 +1,6 @@
 // Visão do estado inteiro: indicadores e mapa. A energia cobre o Paraná; a água, só os endereços acompanhados.
 import { consulta, uma } from "./banco.js";
-import { energiaAberta, energiaAtual, energiaAtualizadaEm } from "./coleta.js";
+import { energiaListada, energiaAtual, energiaAtualizadaEm } from "./coleta.js";
 import { radarAberto, VALIDADE_RELATO } from "./comunidade.js";
 import { MUNICIPIOS } from "./enderecos.js";
 import { compacto, memorizar } from "./util.js";
@@ -22,7 +22,7 @@ async function estadoDaAgua() {
 export const painel = memorizar(VALIDADE, async () => {
   const [agua, fonteAgua, relatos, radar] = await Promise.all([aguaAberta(), estadoDaAgua(),
     uma("select count(*) as n from relato_confirmacoes c join relatos r on r.id = c.relato_id where c.em > now() - interval '24 hours' and not r.oculto"), radarAberto()]);
-  const energia = energiaAberta().filter(emCurso);
+  const energia = energiaListada().filter(emCurso);
   const ativasAgua = agua.filter(o => o.situacao !== 1 || emCurso(o));
   return {
     energia: { ok: !!energiaAtualizadaEm(), atual: energiaAtual(), atualizadoEm: energiaAtualizadaEm(), interrupcoes: new Set(energia.map(o => o.codigo)).size,
@@ -46,7 +46,7 @@ export const mapaDoEstado = memorizar(VALIDADE, async () => {
     programada: o.programada || o.situacao === 1, equipe: o.equipe ?? undefined, situacao: o.situacao ?? undefined });
   return {
     energia: { ok: !!energiaAtualizadaEm(), atual: energiaAtual(), atualizadoEm: energiaAtualizadaEm(),
-      itens: energiaAberta().map(o => ({ ...publica(o), ponto: o.pontos.length ? centro(o.pontos) : pontoDoBairro(o.municipio, o.bairro) })) },
+      itens: energiaListada().map(o => ({ ...publica(o), ponto: o.pontos.length ? centro(o.pontos) : pontoDoBairro(o.municipio, o.bairro) })) },
     // O ponto é o do bairro, nunca o do endereço acompanhado.
     agua: { ...fonteAgua, itens: agua.map(o => ({ ...publica(o), ponto: pontoDoBairro(o.municipio, o.bairro) })) },
     relatos: relatos.map(r => ({ ...r, ponto: pontoDoBairro(r.municipio, r.bairro) })),

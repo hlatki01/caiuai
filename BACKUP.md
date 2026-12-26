@@ -18,4 +18,4 @@ Substitui inscrições e relatos feitos depois da cópia. No homelab:
     docker compose exec -T banco pg_restore -U caiuai -d caiuai --clean --if-exists --no-owner --single-transaction < /tmp/copia/banco.dump
     docker compose start caiuai && rm -r /tmp/copia /tmp/copia.tar.gz
 
-@@TESTE@@
+Restauração do formato atual testada em 26/12/2026: a cópia baixada do Azure foi restaurada em um PostgreSQL descartável, com inscrições e relatos idênticos aos de produção.

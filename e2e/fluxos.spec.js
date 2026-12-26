@@ -6,7 +6,7 @@ const FALTA_AGUA = {
 };
 const FALTA_ENERGIA = {
   id_ocorrencia: 10, municipio: "Irati", bairro: "CENTRO", latitude: -25.4672, longitude: -50.6511,
-  qtd_consumidores: 42, data_inicio: "2026-12-26 08:00:00", previsao_restabelecimento: null,
+  qtd_consumidores: 42, data_inicio: "2026-12-25 08:00:00", previsao_restabelecimento: null,
   status_equipe: "Em deslocamento", eh_programada: false,
 };
 
@@ -37,7 +37,7 @@ test("falta de energia sem previsão informada", async ({ page, servidor }) => {
   await servidor.cenario({ copel: [FALTA_ENERGIA] });
   await consultarRua(page);
   await expect(page.getByText("Falha de energia na sua região")).toBeVisible();
-  await expect(page.getByText("Sem previsão informada")).toBeVisible();
+  await expect(page.getByText("Sem previsão informada", { exact: true })).toBeVisible();
   await expect(page.getByText("Sem interrupção registrada")).toHaveCount(1);
 });
 
