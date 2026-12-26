@@ -4,6 +4,7 @@ import { Conta } from "@/components/Conta";
 import { Dialogo } from "@/components/Dialogo";
 import { ConviteInstalar } from "@/components/FaixaApp";
 import { Preferencias } from "@/components/Preferencias";
+import { TesteDoAdmin } from "@/components/TesteDoAdmin";
 import { fmtHoraIso } from "@/lib/format";
 import { ICONES, rotuloLocal, selecaoDeLocal, type Icone, type LocalSalvo } from "@/lib/locais";
 import type { Locais } from "@/lib/useLocais";
@@ -117,6 +118,7 @@ export function Notificacoes({ L, onAbrirLocal, onRemoverLocal }: { L: Locais; o
           </div>
 
           <div className="mt-5 border-t border-border pt-4 dark:border-white/8">
+            <TesteDoAdmin />
             {L.aviso && <p role="status" className="mb-3 text-sm font-medium">{L.aviso}</p>}
             {todos.length > 1 && (
               <div className="mb-3 flex flex-wrap items-center gap-2">

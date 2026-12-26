@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { PainelDeAcessos, type Acessos } from "./AdminAcessos";
+import { marcarAdmin } from "@/lib/admin";
 import { getJson, postJson } from "@/lib/api";
 import { fmtDecorrido, fmtDuracao, fmtHoraIso, fmtNumero, tituloBairro } from "@/lib/format";
 
@@ -128,6 +129,7 @@ export default function Admin() {
   const [dias, setDias] = useState(7);
 
   function aceitar(e: Eu) {
+    marcarAdmin(e.papel === "admin");
     setAba(e.papel === "admin" ? "resumo" : "relatos");
     setEu(e);
   }
@@ -165,7 +167,7 @@ export default function Admin() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold tracking-tight">Administração</h1>
         <p className="flex items-center gap-3 text-sm text-muted-foreground">{eu.nome} · {eu.papel}
-          <Button variant="outline" size="sm" onClick={() => void postJson("/api/admin/sair", {}).finally(() => { setEu(null); setDados(null); })}>Sair</Button></p>
+          <Button variant="outline" size="sm" onClick={() => void postJson("/api/admin/sair", {}).finally(() => { marcarAdmin(false); setEu(null); setDados(null); })}>Sair</Button></p>
       </div>
       <nav aria-label="Seções da administração" className="mt-5 flex flex-wrap gap-1.5">
         {abas.map(([a, t]) => <button key={a} type="button" aria-current={a === aba ? "page" : undefined} onClick={() => setAba(a)}

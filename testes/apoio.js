@@ -52,7 +52,7 @@ export async function subir(nome, arquivos = {}) {
     if (!canal) throw new Error(`Acesso externo no teste: ${hostname}`);
     if (falhar.has(canal)) return new Response("{}", { status: falhar.codigo ?? 503 });
     const corpo = canal === "push" ? {} : JSON.parse(opcoes.body);
-    envios.push({ canal, titulo: corpo.subject, texto: corpo.text, html: corpo.html });
+    envios.push({ canal, para: corpo.number ?? corpo.to?.[0], titulo: corpo.subject, texto: corpo.text, html: corpo.html });
     return Response.json({});
   };
 

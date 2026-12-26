@@ -81,6 +81,23 @@ test("administração", async t => {
     assert.equal((await api("admin/resumo", undefined, ana)).status, 200);
   });
 
+  await t.test("teste de canal: só o admin, e só para os contatos dele", async () => {
+    envios.length = 0;
+    const testar = (canal, c) => api("admin/testar", { canal, email: "outra@example.org" }, c);
+    assert.equal((await testar("E-mail")).status, 401);
+    assert.notEqual((await testar("E-mail", beto)).status, 200, "moderador não testa");
+    assert.equal((await testar("E-mail", ana)).status, 409, "sem contato cadastrado");
+    await consulta("insert into configuracoes (chave, valor) values ('contatos_teste', $1)", [JSON.stringify({ email: "admin@example.org", whatsapp: "5542900000000" })]);
+    for (const canal of ["E-mail", "WhatsApp"]) assert.equal((await testar(canal, ana)).status, 200, canal);
+    assert.equal((await testar("Desktop", ana)).status, 409, "navegador sem notificação ligada");
+    assert.equal((await testar("Outro", ana)).status, 409);
+    assert.deepEqual(envios.map(e => [e.canal, e.para]), [["email", "admin@example.org"], ["whatsapp", "5542900000000"]]);
+    assert.ok(envios.every(e => e.texto.startsWith("TESTE")));
+    const registro = await consulta("select detalhe from auditoria where acao = 'testar'");
+    assert.equal(registro.length, 2);
+    assert.doesNotMatch(JSON.stringify(registro) + JSON.stringify((await api("admin/configuracoes", undefined, ana)).corpo), /example|5542/);
+  });
+
   await t.test("recriar a credencial encerra as sessões", async () => {
     await criarAdmin("ana", "admin");
     assert.equal((await api("admin/eu", undefined, ana)).status, 401);

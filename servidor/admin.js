@@ -5,8 +5,9 @@ import { numerosDeAcesso } from "./acessos.js";
 import { processarFila, TITULOS } from "./avisos.js";
 import { consulta, transacao, uma } from "./banco.js";
 import { limiarRadar } from "./comunidade.js";
-import { emailConfigurado, whatsappConfigurado } from "./envio.js";
+import { emailConfigurado, enviarEmail, enviarPush, enviarWhatsapp, modeloEmail, publicUrl, whatsappConfigurado } from "./envio.js";
 import { gravarCookie, hash, lerCookie } from "./http.js";
+import { registrar } from "./util.js";
 
 const scrypt = promisify(crypto.scrypt);
 const DURACAO = 8 * 3600;
@@ -145,9 +146,34 @@ const ACOES = {
     return { titulos: limpos };
   },
 };
+/** Vai para os contatos do admin, guardados no banco, ou para as notificações do próprio navegador. */
+async function testar(canal, eu, dono) {
+  const titulo = "Teste de aviso";
+  const texto = "TESTE: mensagem pedida na administração para conferir o canal. Não há nenhuma interrupção sendo informada aqui.";
+  const contatos = (await uma("select valor from configuracoes where chave = 'contatos_teste'"))?.valor ?? {};
+  try {
+    if (canal === "E-mail" && contatos.email) {
+      await enviarEmail(contatos.email, `caiuai — ${titulo}`, texto, modeloEmail({ titulo, linhas: [texto], botao: "Abrir CaiuAI", link: publicUrl() }), async () => true);
+    } else if (canal === "WhatsApp" && contatos.whatsapp) {
+      await enviarWhatsapp(contatos.whatsapp, texto);
+    } else if (canal === "Desktop") {
+      const aparelhos = await consulta(`select distinct p.* from push_assinaturas p join inscricoes i on i.canal = 'push' and i.destino = p.endpoint where i.controles && $1::text[]`, [dono()]);
+      const enviados = await Promise.all(aparelhos.map(p => enviarPush(p, { titulo, corpo: texto, url: publicUrl() })));
+      if (!enviados.includes(true)) return { status: 409, erro: "Ligue o Desktop em um dos seus locais neste navegador antes de testar." };
+    } else {
+      return { status: 409, erro: "Não há contato de teste cadastrado para este canal." };
+    }
+  } catch (erro) {
+    registrar("erro", "teste_do_admin", { canal, erro: erro.message });
+    return { status: 502, erro: `Não foi possível enviar por ${canal}.` };
+  }
+  await auditar(eu.nome, "testar", { canal });
+  return { status: 200, corpo: { ok: true } };
+}
+
 const DO_MODERADOR = ["relatos", "operadoras", "ocultar", "mostrar", "bloquear", "aprovar_operadora", "recusar_operadora"];
 
-export async function atender({ metodo, rota, q: busca, dados, req, res }) {
+export async function atender({ metodo, rota, q: busca, dados, dono, req, res }) {
   const nome = rota.slice("/api/admin/".length);
   if (metodo === "POST" && nome === "entrar") return entrar(dados, res);
   const eu = await quem(req);
@@ -158,6 +184,7 @@ export async function atender({ metodo, rota, q: busca, dados, req, res }) {
     gravarCookie(res, COOKIE, "", 0, "Strict");
     return { status: 200, corpo: { ok: true } };
   }
+  if (nome === "testar" && metodo === "POST" && eu.papel === "admin") return testar(dados.canal, eu, dono);
   const tabela = metodo === "GET" ? LEITURAS : ACOES;
   if (!Object.hasOwn(tabela, nome)) return { status: 404, erro: "Rota não encontrada." };
   if (eu.papel !== "admin" && !DO_MODERADOR.includes(nome)) return { status: 403, erro: "Seu acesso não permite esta ação." };

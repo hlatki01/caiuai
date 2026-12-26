@@ -79,6 +79,35 @@ test("administração: entra, modera e ajusta", async ({ page, servidor }) => {
   await expect(page.getByLabel("Senha")).toBeVisible();
 });
 
+test("teste de canal só aparece para o admin e vai para o contato dele", async ({ page, servidor }) => {
+  test.slow();
+  const grupo = page.getByRole("group", { name: "Testes do administrador" });
+  await servidor.sql("insert into configuracoes (chave, valor) values ('contatos_teste', '{\"email\": \"admin@example.org\"}')");
+  await page.goto("/");
+  await expect(page.getByText("Salve uma rua ou bairro")).toBeVisible();
+  await expect(grupo).toHaveCount(0);
+  const { nome, senha } = await servidor.criarAdmin("ana", "admin");
+  await page.goto("/admin");
+  await page.getByLabel("Nome").fill(nome);
+  await page.getByLabel("Senha").fill(senha);
+  await page.getByRole("button", { name: "Entrar" }).click();
+  await expect(page.getByText("Ocorrências abertas")).toBeVisible();
+  await page.goto("/");
+  await grupo.getByRole("button", { name: "Testar E-mail" }).click();
+  await expect(grupo.getByText("Teste enviado por E-mail para o seu contato de admin.")).toBeVisible();
+  expect(servidor.envios().map(e => e.para)).toEqual(["admin@example.org"]);
+  const { violations } = await new AxeBuilder({ page }).include("#notificacoes").withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+  expect(violations.map(v => `${v.id} ${v.nodes[0].target}`)).toEqual([]);
+  await grupo.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: test.info().outputPath("teste-do-admin.png") });
+  await page.goto("/admin");
+  await page.getByRole("button", { name: "Sair" }).click();
+  await expect(page.getByLabel("Senha")).toBeVisible();
+  await page.goto("/");
+  await expect(page.getByText("Salve uma rua ou bairro")).toBeVisible();
+  await expect(grupo).toHaveCount(0);
+});
+
 test.describe("primeira visita", () => {
   test.use({ contagem: null });
   test("aviso de privacidade: aparece ao entrar, guarda a escolha e recusar para a contagem", async ({ page, servidor }) => {
