@@ -46,7 +46,7 @@ test("administração: entra, modera e ajusta", async ({ page, servidor }) => {
   // Cinco verificações de acessibilidade seguidas levam mais de 15 s no WebKit, mesmo sem carga.
   test.slow();
   const { nome, senha } = await servidor.criarAdmin("ana", "admin");
-  await page.goto("/irati/centro");
+  await Promise.all([page.waitForResponse("**/api/acesso"), page.goto("/irati/centro")]);
   await page.request.post(`${servidor.url}/api/comunidade/relato`, { data: { municipio: "Irati", nome: "Centro", tipoLocal: "bairro", servico: "agua", acao: "sem", dispositivo: "abc" } });
   await page.goto("/admin");
   await expect(page.getByLabel("Senha")).toBeVisible();
@@ -58,13 +58,20 @@ test("administração: entra, modera e ajusta", async ({ page, servidor }) => {
   await page.getByLabel("Senha").fill(senha);
   await page.getByRole("button", { name: "Entrar" }).click();
   await expect(page.getByText("Ocorrências abertas")).toBeVisible();
-  for (const aba of ["Avisos", "Operadoras", "Configurações", "Registro", "Relatos"]) {
+  for (const aba of ["Acessos", "Avisos", "Operadoras", "Configurações", "Registro", "Relatos"]) {
     await page.getByRole("navigation", { name: "Seções da administração" }).getByRole("button", { name: aba }).click();
     await expect(page.getByText("Carregando…")).toHaveCount(0);
     const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
     expect(violations.map(v => `${aba}: ${v.id} ${v.nodes[0].target}`)).toEqual([]);
   }
   await page.getByRole("button", { name: "Ocultar" }).click();
+  await expect(page.getByRole("button", { name: "Mostrar" })).toBeVisible();
+  await page.getByRole("button", { name: "Acessos" }).click();
+  await page.getByRole("button", { name: "24 horas" }).click();
+  await expect(page.getByRole("row", { name: "Irati 1 0 0" })).toBeVisible();
+  await expect(page.locator("figcaption", { hasText: "Visitantes por hora" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  await page.getByRole("button", { name: "Relatos", exact: true }).click();
   await expect(page.getByRole("button", { name: "Mostrar" })).toBeVisible();
   await page.getByRole("button", { name: "Sair" }).click();
   await expect(page.getByLabel("Senha")).toBeVisible();

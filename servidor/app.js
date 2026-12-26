@@ -1,6 +1,7 @@
 // Rotas e tarefas periódicas.
 import http from "node:http";
 import path from "node:path";
+import { registrarAcesso } from "./acessos.js";
 import * as admin from "./admin.js";
 import * as avisos from "./avisos.js";
 import { consulta, fecharBanco, migrar, uma } from "./banco.js";
@@ -116,6 +117,7 @@ const rotas = {
   "POST /api/comunidade/relato": ({ dados, req }) => comunidade.registrarRelato(dados, ipDe(req)),
   "POST /api/comunidade/voto": ({ dados }) => comunidade.votarRelato(dados),
   "POST /api/comunidade/sintoma": ({ dados }) => comunidade.votarSintoma(dados),
+  "POST /api/acesso": async ({ dados, req }) => { await registrarAcesso(req, dados); return ok({ ok: true }); },
   "GET /api/operadoras": async () => ok({ operadoras: await comunidade.operadoras() }),
   "POST /api/operadoras": ({ dados }) => comunidade.sugerirOperadora(dados.nome),
 
@@ -291,6 +293,7 @@ export async function limpar() {
   await consulta("delete from conta_links where expira <= now()");
   await consulta("delete from conta_sessoes where expira <= now()");
   await consulta("delete from admin_sessoes where expira <= now()");
+  await consulta("delete from acessos where em < now() - interval '1 year'");
   await consulta("delete from auditoria where em < now() - interval '1 year'");
   await consulta("delete from avisos where criado_em < now() - interval '90 days'");
   await consulta("update relato_confirmacoes set origem = null where origem is not null and em < now() - interval '7 days'");

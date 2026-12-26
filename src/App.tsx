@@ -5,6 +5,7 @@ import { Footer } from "@/components/Footer";
 import { Navbar } from "@/components/Navbar";
 import { lerRota, useEndereco } from "@/lib/rota";
 import { cn } from "@/lib/utils";
+import { contarPagina } from "@/lib/acessos";
 import { Inicio } from "@/paginas/Inicio";
 import { PaginaLocal } from "@/paginas/PaginaLocal";
 
@@ -44,6 +45,7 @@ export default function App() {
   const rota = lerRota(caminho);
   // A página de cidade põe o próprio título quando os dados chegam.
   useEffect(() => { if (rota.pagina !== "local") document.title = TITULOS[rota.pagina]; }, [rota.pagina]);
+  useEffect(() => contarPagina(caminho), [caminho]);
   return (
     <div className="relative flex min-h-dvh flex-col bg-background text-foreground">
       <Navbar caminho={caminho} />

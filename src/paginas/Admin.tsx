@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
+import { PainelDeAcessos, type Acessos } from "./AdminAcessos";
 import { getJson, postJson } from "@/lib/api";
 import { fmtDecorrido, fmtDuracao, fmtHoraIso, fmtNumero, tituloBairro } from "@/lib/format";
 
@@ -14,7 +15,7 @@ type Resumo = {
 };
 type Configuracoes = { radar: number; padrao: Record<string, string>; titulos: Record<string, string> };
 
-const ABAS = [["resumo", "Visão geral"], ["avisos", "Avisos"], ["relatos", "Relatos"], ["operadoras", "Operadoras"], ["configuracoes", "Configurações"], ["auditoria", "Registro"]] as const;
+const ABAS = [["resumo", "Visão geral"], ["acessos", "Acessos"], ["avisos", "Avisos"], ["relatos", "Relatos"], ["operadoras", "Operadoras"], ["configuracoes", "Configurações"], ["auditoria", "Registro"]] as const;
 const campo = "mt-1.5 block h-10 w-full rounded-lg border border-border bg-card px-3 text-sm font-normal";
 const CANAL: Record<string, string> = { email: "E-mail", whatsapp: "WhatsApp", push: "Notificação" };
 const mega = (b: number) => `${fmtNumero(Math.round(b / 1048576))} MB`;
@@ -124,18 +125,26 @@ export default function Admin() {
   const [aba, setAba] = useState<string>("resumo");
   const [dados, setDados] = useState<{ aba: string; dados: unknown } | null>(null);
   const [aviso, setAviso] = useState("");
+  const [dias, setDias] = useState(7);
 
   function aceitar(e: Eu) {
     setAba(e.papel === "admin" ? "resumo" : "relatos");
     setEu(e);
   }
   useEffect(() => { getJson<Eu>("/api/admin/eu").then(aceitar).catch(() => {}).finally(() => setPronto(true)); }, []);
-  const carregar = useCallback(() => getJson<{ dados: unknown }>(`/api/admin/${aba}`).then(r => setDados({ aba, dados: r.dados })), [aba]);
+  const carregar = useCallback(() => getJson<{ dados: unknown }>(`/api/admin/${aba}${aba === "acessos" ? `?dias=${dias}` : ""}`).then(r => setDados({ aba, dados: r.dados })), [aba, dias]);
   useEffect(() => {
     if (!eu) return;
     setAviso("");
     carregar().catch(e => { setAviso((e as Error).message); getJson("/api/admin/eu").catch(() => setEu(null)); });
   }, [eu, carregar]);
+
+  // Os números de acesso se atualizam sozinhos enquanto a aba está à vista.
+  useEffect(() => {
+    if (!eu || aba !== "acessos") return;
+    const id = setInterval(() => { if (document.visibilityState === "visible") carregar().catch(() => {}); }, 60_000);
+    return () => clearInterval(id);
+  }, [eu, aba, carregar]);
 
   const agir: Agir = async (acao, corpo, confirmar) => {
     if (confirmar && !window.confirm(confirmar)) return;
@@ -163,7 +172,8 @@ export default function Admin() {
           className="min-h-9 rounded-lg px-3 text-sm font-medium hover:bg-secondary aria-[current=page]:bg-blue-700 aria-[current=page]:text-white">{t}</button>)}
       </nav>
       <p role="status" className="my-3 min-h-5 text-sm font-medium">{aviso}</p>
-      {!d ? <p className="text-sm">Carregando…</p>
+      {aba === "acessos" ? <PainelDeAcessos d={d as Acessos | null} dias={dias} setDias={setDias} />
+        : !d ? <p className="text-sm">Carregando…</p>
         : aba === "resumo" ? <VisaoGeral d={d as Resumo} />
         : aba === "relatos" ? <Relatos linhas={d as Linha[]} agir={agir} />
         : aba === "operadoras" ? <Operadoras linhas={d as Linha[]} agir={agir} />

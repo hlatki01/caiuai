@@ -9,6 +9,6 @@
 - **Antispam:** relatos limitados por aparelho e por um hash do IP que muda todo dia e é apagado em 7 dias.
 
 ## Dados pessoais
-Baixar e apagar ficam em "Usar em outros aparelhos e meus dados". Prazos: avisos 90 dias, cópias 30 dias, registro da administração 1 ano. `inscricoes` e as cópias contêm e-mails e telefones: não leve para testes, registros ou conversas.
+Baixar e apagar ficam em "Usar em outros aparelhos e meus dados". Prazos: avisos 90 dias, visitas 12 meses (sem IP, rua ou bairro), cópias 30 dias, registro da administração 1 ano. `inscricoes` e as cópias contêm e-mails e telefones: não leve para testes, registros ou conversas.
 
 Pendente: revisão jurídica da política de privacidade e dos termos, e um contato privado para pedidos da LGPD.

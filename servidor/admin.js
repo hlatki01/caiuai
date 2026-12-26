@@ -1,6 +1,7 @@
 // Painel administrativo: senha gerada pelo servidor, dois papéis e registro de tudo que é alterado.
 import crypto from "node:crypto";
 import { promisify } from "node:util";
+import { numerosDeAcesso } from "./acessos.js";
 import { processarFila, TITULOS } from "./avisos.js";
 import { consulta, transacao, uma } from "./banco.js";
 import { limiarRadar } from "./comunidade.js";
@@ -76,6 +77,7 @@ async function resumo() {
 
 const LEITURAS = {
   resumo,
+  acessos: q => numerosDeAcesso(q.get("dias")),
   avisos: async () => (await consulta(`select a.id, a.tipo, a.titulo, a.status, a.tentativas, a.erro, a.criado_em, a.proxima_em, i.canal, i.destino, i.municipio
     from avisos a join inscricoes i on i.id = a.inscricao_id where a.status in ('falhou', 'pendente', 'enviando') order by a.criado_em desc limit 100`))
     .map(a => ({ ...a, destino: mascarar(a.canal, a.destino) })),
@@ -145,7 +147,7 @@ const ACOES = {
 };
 const DO_MODERADOR = ["relatos", "operadoras", "ocultar", "mostrar", "bloquear", "aprovar_operadora", "recusar_operadora"];
 
-export async function atender({ metodo, rota, dados, req, res }) {
+export async function atender({ metodo, rota, q: busca, dados, req, res }) {
   const nome = rota.slice("/api/admin/".length);
   if (metodo === "POST" && nome === "entrar") return entrar(dados, res);
   const eu = await quem(req);
@@ -159,7 +161,7 @@ export async function atender({ metodo, rota, dados, req, res }) {
   const tabela = metodo === "GET" ? LEITURAS : ACOES;
   if (!Object.hasOwn(tabela, nome)) return { status: 404, erro: "Rota não encontrada." };
   if (eu.papel !== "admin" && !DO_MODERADOR.includes(nome)) return { status: 403, erro: "Seu acesso não permite esta ação." };
-  if (metodo === "GET") return { status: 200, corpo: { dados: await LEITURAS[nome]() } };
+  if (metodo === "GET") return { status: 200, corpo: { dados: await LEITURAS[nome](busca) } };
   const feito = await transacao(async q => {
     const detalhe = await ACOES[nome](q, dados);
     if (detalhe) await auditar(eu.nome, nome, detalhe, q);

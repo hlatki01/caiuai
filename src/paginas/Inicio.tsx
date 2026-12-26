@@ -5,6 +5,7 @@ import { Painel } from "@/components/Painel";
 import { Resultados } from "@/components/Resultados";
 import { SearchPanel } from "@/components/SearchPanel";
 import { consultarSituacao, type Selecao, type Situacao } from "@/lib/api";
+import { contarConsulta } from "@/lib/acessos";
 import { idLocal, localDeSelecao, selecaoDeLocal, selecaoDoEndereco, type LocalSalvo } from "@/lib/locais";
 import { useLocais } from "@/lib/useLocais";
 
@@ -51,6 +52,7 @@ export function Inicio({ busca }: { busca: string }) {
   function aoConsultar(sel: Selecao) {
     setCidadeMapa("");
     setSelecao(sel);
+    contarConsulta(sel.municipio);
     void consultar(sel);
     setTimeout(() => {
       document.getElementById("consulta")?.scrollIntoView({ behavior: "smooth", block: "start" });

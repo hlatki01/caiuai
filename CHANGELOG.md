@@ -3,6 +3,7 @@
 ## Administração (26/12/2026)
 - O acesso ao `/admin` usa só nome e senha. O código do autenticador foi retirado.
 - Login centralizado e sem rolagem.
+- Aba Acessos: visitantes, páginas, consultas, cidades, origens, aparelhos, horários e entrega dos avisos, de 24 horas a 12 meses.
 
 ## Mapa do estado (26/12/2026)
 - Mesmo desenho do mapa da cidade: largura total, fundo cinza, círculos com a quantidade e cartão com as cidades.
