@@ -15,7 +15,7 @@
 - Sem conta obrigatória, sem serviços pagos, internet começa por relatos.
 - PostgreSQL próprio, com a fila de avisos nele. Sem Redis.
 - Código público em https://github.com/hlatki01/caiuai, com testes a cada envio. A publicação continua manual.
-- Cópia fora do homelab adiada: ainda não há usuários (26/12/2026). Rever antes de divulgar o site.
+- Cópia diária em um servidor do Azure, pelo cron do homelab (`BACKUP.md`). Restauração testada em 26/12/2026.
 - Toda publicação pede o OK do dono do projeto.
 
 ## Aguardando decisão

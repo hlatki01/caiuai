@@ -35,6 +35,7 @@ const ssh = (comando, entrada) => rodar("ssh", ["-o", "BatchMode=yes", SERVIDOR,
 async function remoto(...args) {
   const script = `${APP}-copias/publicar-remoto.sh`;
   await ssh(`umask 077; mkdir -p ${APP}-copias && cat > ${script}`, fs.readFileSync("publicar-remoto.sh"));
+  await ssh(`umask 077; cat > ${APP}-copias/backup.sh.novo && chmod 700 ${APP}-copias/backup.sh.novo && mv ${APP}-copias/backup.sh.novo ${APP}-copias/backup.sh`, fs.readFileSync("backup.sh"));
   return ssh(`bash ${script} ${args.join(" ")} </dev/null`);
 }
 
