@@ -11,8 +11,17 @@ test("páginas públicas e ranking", async t => {
   t.after(() => s.fechar());
   fs.mkdirSync("dist");
   fs.writeFileSync("dist/index.html", MODELO);
+  fs.writeFileSync("dist/pacotes.json", JSON.stringify({ "index.html": { file: "assets/index.js", isEntry: true }, "_comum.js": { file: "assets/comum.js", css: ["assets/comum.css"] },
+    "src/paginas/MapaEstado.tsx": { file: "assets/mapa.js", imports: ["index.html", "_comum.js"] }, "src/paginas/Ranking.tsx": { file: "assets/ranking.js" } }));
   const { app, fontes, consulta, api } = s;
   const abrir = async rota => { const r = await s.http(s.base + rota); return { status: r.status, html: await r.text(), csp: r.headers.get("content-security-policy") }; };
+
+  await t.test("o mapa anuncia os próprios arquivos, e só eles", async () => {
+    const { html } = await abrir("/mapa");
+    for (const a of ["mapa.js", "comum.js", "comum.css"]) assert.match(html, new RegExp(`href="/assets/${a.replace(".", "\\.")}"`));
+    assert.doesNotMatch(html, /assets\/(index|ranking)\.js/);
+    assert.doesNotMatch((await abrir("/termos")).html, /preload/);
+  });
 
   await t.test("antes da primeira leitura, a página não afirma que está normal", async () => {
     const { html } = await abrir("/irati");

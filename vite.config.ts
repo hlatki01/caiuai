@@ -39,5 +39,7 @@ export default defineConfig({
   build: {
     outDir: "dist",
     emptyOutDir: true,
+    // servidor/paginas.js lê daqui os arquivos que cada página carrega sob demanda.
+    manifest: "pacotes.json",
   },
 });

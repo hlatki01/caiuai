@@ -110,12 +110,25 @@ function textoDaCidade(d, servico) {
   };
 }
 
+/** Arquivos que o navegador só descobriria depois de baixar o principal. */
+function adiantar(pacotes, modulo) {
+  const partes = [modulo, ...pacotes[modulo].imports ?? []].map(n => pacotes[n]).filter(p => !p.isEntry);
+  return [...partes.map(p => `<link rel="modulepreload" crossorigin href="/${p.file}" />`),
+    ...new Set(partes.flatMap(p => p.css ?? []).map(c => `<link rel="preload" as="style" crossorigin href="/${c}" />`))];
+}
+
 const base = memorizar(Infinity, async () => {
   const html = await lerDist("index.html");
+  const pacotes = JSON.parse(await lerDist("pacotes.json"));
+  const adiantados = {
+    "/": ['<link rel="preload" as="image" href="/malha.svg" />'],
+    "/mapa": adiantar(pacotes, "src/paginas/MapaEstado.tsx"),
+    "/ranking": adiantar(pacotes, "src/paginas/Ranking.tsx"),
+  };
   const [, script] = /<script>([\s\S]*?)<\/script>/.exec(html);
   const { createHash } = await import("node:crypto");
   // O Cloudflare acrescenta o próprio script de métricas às páginas servidas pelo túnel.
-  return { html, csp: ["default-src 'self'", `script-src 'self' https://static.cloudflareinsights.com 'sha256-${createHash("sha256").update(script).digest("base64")}'`, "style-src 'self' 'unsafe-inline'",
+  return { html, adiantados, csp: ["default-src 'self'", `script-src 'self' https://static.cloudflareinsights.com 'sha256-${createHash("sha256").update(script).digest("base64")}'`, "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https://tile.openstreetmap.org", "connect-src 'self' https://cloudflareinsights.com", "font-src 'self'", "object-src 'none'", "base-uri 'none'", "form-action 'self'", "frame-ancestors 'none'"].join("; ") };
 });
 
@@ -146,7 +159,9 @@ export async function servirPagina(req, res, rota) {
   if (caminho === "/") dados = [{ "@context": "https://schema.org", "@type": "WebSite", name: "CaiuAI", url: `${publicUrl()}/`, inLanguage: "pt-BR", description: pagina.descricao }];
   const url = publicUrl() + caminho;
   const e = escapar;
+  const { html, csp, adiantados } = await base();
   const cabeca = [
+    ...adiantados[caminho] ?? [],
     pagina.indexar ? `<link rel="canonical" href="${e(url)}" />` : '<meta name="robots" content="noindex" />',
     ...[["og:type", "website"], ["og:site_name", "CaiuAI"], ["og:locale", "pt_BR"], ["og:title", pagina.titulo], ["og:description", pagina.descricao], ["og:url", url],
       ["og:image", `${publicUrl()}/og.jpg`], ["og:image:width", "1200"], ["og:image:height", "630"]].map(([p, v]) => `<meta property="${p}" content="${e(v)}" />`),
@@ -155,7 +170,6 @@ export async function servirPagina(req, res, rota) {
   ].join("\n    ");
   const corpo = `<div style="max-width:72rem;margin:auto;padding:2rem 1.25rem"><h1>${e(pagina.h1)}</h1>${pagina.paragrafos.map(p => `<p>${e(p)}</p>`).join("")}${
     (pagina.links ?? []).map(([href, nome]) => `<a href="${e(href)}">${e(nome)}</a>`).join(" · ")}</div>`;
-  const { html, csp } = await base();
   const pronta = html.replace(/<title>[\s\S]*?<\/title>\s*<meta name="description"[^>]*>/, () => `<title>${e(pagina.titulo)}</title>\n    <meta name="description" content="${e(pagina.descricao)}" />`)
     .replace("<!--pagina-->", () => cabeca).replace("<!--conteudo-->", () => corpo);
   const etag = `W/"${hash(pronta).slice(0, 24)}"`;
