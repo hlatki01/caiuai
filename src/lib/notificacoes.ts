@@ -126,7 +126,8 @@ export async function verificarLocais(locais: LocalSalvo[]): Promise<void> {
     if (!situacao.energia.ok || situacao.energia.erro || !situacao.agua.ok || situacao.agua.erro) return;
     const assinatura = assinaturaAlerta(situacao);
     atual[local.id] = assinatura;
-    const mudou = anterior[local.id] !== assinatura;
+    // A primeira leitura só guarda a referência.
+    const mudou = local.id in anterior && anterior[local.id] !== assinatura;
     if (!assinatura || !mudou) return;
     const resumo = resumoAlerta(situacao);
     if (resumo) notificar(local, resumo);
@@ -134,6 +135,5 @@ export async function verificarLocais(locais: LocalSalvo[]): Promise<void> {
 
   // Mantém locais que falharam nesta rodada, para não repetir o aviso depois.
   const estadoFinal: Record<string, string> = { ...anterior, ...atual };
-  for (const l of locais) if (!(l.id in estadoFinal)) estadoFinal[l.id] = "";
   gravarEstado(estadoFinal);
 }

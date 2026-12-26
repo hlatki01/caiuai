@@ -5,12 +5,14 @@ import * as avisos from "./avisos.js";
 import { consulta, fecharBanco, migrar, uma } from "./banco.js";
 import * as coleta from "./coleta.js";
 import * as comunidade from "./comunidade.js";
+import * as conta from "./conta.js";
 import { acharMunicipio, bairroAproximado, buscarLocais, buscarMunicipios, geocodificarEsri, localizacao, normalizarPontos } from "./enderecos.js";
 import { emailConfigurado, publicUrl, whatsappConfigurado } from "./envio.js";
 import { historico } from "./estatisticas.js";
 import { controle, excedeuLimite, ipDe, lerCorpoJson, noTunel, responderJson, servirArquivo } from "./http.js";
 import { importarJson } from "./importar.js";
 import * as inscricoes from "./inscricoes.js";
+import { mapaDoEstado, painel } from "./painel.js";
 import { responderHtml } from "./telas.js";
 import { registrar, repetir } from "./util.js";
 
@@ -93,6 +95,8 @@ const rotas = {
     return ok({ ...o, eventos: await consulta("select em, tipo, de, para from ocorrencia_eventos where ocorrencia_id = $1 order by em, id", [id]) });
   },
 
+  "GET /api/painel": async () => ok(await painel()),
+  "GET /api/mapa-estado": async () => ok(await mapaDoEstado()),
   "GET /api/mapa": async ({ q }) => {
     const m = acharMunicipio(q.get("municipio"));
     return m ? ok(await comunidade.mapaMunicipio(m)) : invalido("Município inválido.");
@@ -149,6 +153,20 @@ const rotas = {
     return ok({ ok: true });
   },
 
+  "POST /api/conta/entrar": ({ dados }) => (cadastroNoSitePublico() ? { status: 409, erro: "Entre diretamente em caiuai.guilhermeh.me." } : conta.pedirLink(dados)),
+  "POST /api/conta/sair": async ({ req, res }) => {
+    await conta.sair(req, res);
+    return ok({ ok: true });
+  },
+  "GET /api/conta": async ({ sessao }) => ok({ conta: sessao && { email: sessao.email, locais: sessao.locais, revisao: sessao.revisao } }),
+  "POST /api/conta/locais": async ({ dados, sessao }) => (sessao ? conta.gravarLocais(sessao, dados) : { status: 401, erro: "Entre novamente para sincronizar." }),
+  "POST /api/meus-dados/exportar": async ({ dados, dono, sessao }) => ok(await conta.exportar(dono(), sessao, comunidade.normalizarDispositivo(dados.dispositivo))),
+  "POST /api/meus-dados/excluir": async ({ dados, dono, sessao, req, res }) => {
+    await conta.excluir(dono(), sessao, comunidade.normalizarDispositivo(dados.dispositivo));
+    await conta.sair(req, res);
+    return ok({ ok: true });
+  },
+
   "GET /api/saude": async () => {
     const fontes = await consulta("select fonte, ultima_ok, ultima_tentativa, falhas_seguidas from fontes");
     return ok({ ok: true, energiaAtual: coleta.energiaAtual(), fontes });
@@ -163,8 +181,20 @@ async function linkDaMensagem(req, res, url, confirmar) {
     await inscricoes.cancelarInscricao(s.id);
     return responderHtml(res, "cancelado", s);
   }
-  return responderHtml(res, ...(await inscricoes.confirmarInscricao(s.id, controle(req, res)) ? ["ativo", s] : ["invalido"]));
+  return responderHtml(res, ...(await inscricoes.confirmarInscricao(s.id, chavesDe(req, res, await conta.sessao(req))) ? ["ativo", s] : ["invalido"]));
 }
+
+/** Link de acesso à conta. Como nos avisos, o GET só mostra o botão: leitores de e-mail abrem links sozinhos. */
+async function linkDaConta(req, res, url) {
+  const token = url.searchParams.get("token");
+  if (req.method === "GET") return responderHtml(res, await conta.linkValido(token) ? "entrar" : "invalido");
+  if (!await conta.entrar(token, controle(req, res), res)) return responderHtml(res, "invalido");
+  res.writeHead(303, { Location: "/?conta=ok#notificacoes", "Cache-Control": "no-store" });
+  return res.end();
+}
+
+/** Quem está pedindo: a chave do navegador e, com sessão, a da conta. */
+const chavesDe = (req, res, sessao) => [controle(req, res), ...(sessao ? [conta.chaveDaConta(sessao.id)] : [])];
 
 /* --------------------------------- Servidor ------------------------------- */
 
@@ -174,6 +204,8 @@ function limitado(req, rota) {
   if (req.method === "POST" && rota === "/api/admin/entrar") return excedeuLimite(req, "admin", 10, 900);
   return req.method === "POST" ? excedeuLimite(req, "post", 60, 60) : excedeuLimite(req, "get", 240, 60);
 }
+
+const COM_SESSAO = /^\/api\/(conta|inscricoes|push|avisos|meus-dados)(\/|$)/;
 
 async function atender(req, res) {
   const url = new URL(req.url, "http://localhost");
@@ -202,6 +234,7 @@ async function atender(req, res) {
   if (["GET", "POST"].includes(req.method) && ["/api/inscricoes/confirmar", "/api/inscricoes/cancelar"].includes(rota)) {
     return linkDaMensagem(req, res, url, rota.endsWith("/confirmar"));
   }
+  if (["GET", "POST"].includes(req.method) && rota === "/api/conta/confirmar") return linkDaConta(req, res, url);
   const tratar = rotas[`${req.method} ${rota}`];
   if (!tratar) return responderJson(req, res, 404, { erro: "Rota não encontrada." });
   let dados;
@@ -213,7 +246,8 @@ async function atender(req, res) {
       return responderJson(req, res, 400, { erro: "Dados inválidos." });
     }
   }
-  const r = await tratar({ q: url.searchParams, dados, req, res, dono: () => controle(req, res) });
+  const sessao = COM_SESSAO.test(rota) ? await conta.sessao(req) : null;
+  const r = await tratar({ q: url.searchParams, dados, req, res, sessao, dono: () => chavesDe(req, res, sessao) });
   return responderJson(req, res, r.status, r.erro ? { erro: r.erro } : r.corpo);
 }
 
@@ -242,6 +276,8 @@ export async function cicloAgua() {
 /** Prazo de cada dado. O histórico oficial não tem dados pessoais e fica. */
 export async function limpar() {
   await consulta("delete from inscricoes where expira <= now()");
+  await consulta("delete from conta_links where expira <= now()");
+  await consulta("delete from conta_sessoes where expira <= now()");
   await consulta("delete from avisos where criado_em < now() - interval '90 days'");
   await consulta("update relato_confirmacoes set origem = null where origem is not null and em < now() - interval '7 days'");
   await consulta("delete from push_assinaturas p where criada_em < now() - interval '1 day' and not exists (select 1 from inscricoes i where i.canal = 'push' and i.destino = p.endpoint)");

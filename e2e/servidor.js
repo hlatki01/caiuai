@@ -60,13 +60,18 @@ export const test = base.extend({
             if (atual !== ultima) { ultima = atual; vistas++; }
           }
         },
+        /** Derruba o servidor de verdade: vale como falta de rede em todos os navegadores. */
+        async derrubar() {
+          filho.kill();
+          await once(filho, "exit");
+        },
         envios: () => (fs.existsSync(envios) ? fs.readFileSync(envios, "utf8").trim().split("\n").map(l => JSON.parse(l)) : []),
       };
       await servidor.esperarLeituras(1);
       await use(servidor);
     } finally {
       await cliente.end().catch(() => {});
-      if (filho.exitCode === null) {
+      if (filho.exitCode === null && !filho.signalCode) {
         filho.kill();
         await once(filho, "exit");
       }

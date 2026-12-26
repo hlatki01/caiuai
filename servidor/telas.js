@@ -8,6 +8,7 @@ export function responderHtml(res, estado, sub) {
     cancelar: ["Cancelar avisos?", `Você deixará de receber avisos por ${canal} para este local.`, "Cancelar avisos"],
     ativo: ["Avisos ativados", `Você receberá as atualizações deste local por ${canal}.`],
     cancelado: ["Avisos cancelados", `Os avisos por ${canal} foram desativados para este local.`],
+    entrar: ["Entrar no CaiuAI", "Seus locais e avisos vão aparecer neste aparelho.", "Entrar"],
     invalido: ["Link inválido ou expirado", "Este link pode já ter sido usado. Para receber um novo, consulte o endereço no CaiuAI e solicite os avisos novamente."],
   };
   const [titulo, descricao, botao] = telas[estado];
@@ -85,7 +86,7 @@ p,small,.voltar{color:#b9c8db}}
 <div><a href="https://cdn.copel.com/aneel-informacoes/index.html"><b>Copel ↗</b></a><a href="tel:08005100116">0800 51 00 116</a></div>
 <div><a href="https://www.sanepar.com.br/esta-sem-agua"><b>Sanepar ↗</b></a><a href="tel:08002000115">0800 200 0115</a></div>
 </div></div></footer></body></html>`;
-  res.writeHead(sub ? 200 : 404, {
+  res.writeHead(estado === "invalido" ? 404 : 200, {
     // No POST do formulário, preserve a origem sem incluir caminho nem token no Referer.
     "Content-Type": "text/html; charset=utf-8", "Referrer-Policy": "strict-origin",
     "Content-Security-Policy": "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",

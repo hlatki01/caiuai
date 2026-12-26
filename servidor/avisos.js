@@ -197,7 +197,7 @@ export async function gerarResumos(agora = new Date()) {
 }
 
 export async function enviarTeste(dono, dados, chaveRua, canal) {
-  const alvos = await consulta(`select * from inscricoes where controles @> array[$1::text] and confirmado and chave_rua = $2 and canal = $3`,
+  const alvos = await consulta(`select * from inscricoes where controles && $1::text[] and confirmado and chave_rua = $2 and canal = $3`,
     [dono, chaveRua, canal]);
   if (!alvos.length) return null;
   // Um teste por canal a cada dois minutos.
@@ -353,7 +353,7 @@ export async function central(dono, { servico = null, dias = 30, local = null } 
     select a.id, a.tipo, a.servico, a.titulo, a.linhas, a.status, a.criado_em, a.enviado_em, a.entregue_em, a.lido_em, a.erro,
       s.canal, s.municipio, s.rua, s.tipo_local, s.bairro, s.pontos, s.chave_rua, a.tipo || a.titulo || a.ocorrencias::text || a.linhas::text as grupo
     from avisos a join inscricoes s on s.id = a.inscricao_id
-    where s.controles @> array[$1::text] and a.status <> 'cancelado' and a.criado_em > now() - make_interval(days => $2)
+    where s.controles && $1::text[] and a.status <> 'cancelado' and a.criado_em > now() - make_interval(days => $2)
       and ($3::text is null or a.servico = $3) and ($4::text is null or s.chave_rua = $4)
     order by a.criado_em desc, a.id desc limit 300`, [dono, dias, servico, local]);
   // O mesmo fato por canais diferentes vira um item só.
@@ -372,7 +372,7 @@ export async function central(dono, { servico = null, dias = 30, local = null } 
 }
 
 export async function marcarLidas(dono, ids) {
-  await consulta(`update avisos a set lido_em = now() from inscricoes s where s.id = a.inscricao_id and s.controles @> array[$1::text]
+  await consulta(`update avisos a set lido_em = now() from inscricoes s where s.id = a.inscricao_id and s.controles && $1::text[]
     and a.lido_em is null and ($2::bigint[] is null or a.id = any($2))`, [dono, ids]);
 }
 

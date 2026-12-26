@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { configInscricoes, criarInscricao, type ConfigInscricoes, type Selecao } from "@/lib/api";
 
 const classeCampo =
-  "h-11 w-full rounded-xl border border-border bg-card pl-10 pr-3 text-sm text-foreground outline-none transition placeholder:text-muted-foreground/70 hover:border-foreground/25 focus:border-sky-500/60 focus:ring-4 focus:ring-sky-500/10 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-100 dark:placeholder:text-slate-500 dark:hover:border-white/20 dark:focus:border-sky-400/60 dark:focus:bg-white/[0.06] dark:focus:ring-sky-400/10";
+  "h-11 w-full rounded-xl border border-border bg-card pl-10 pr-3 text-sm text-foreground outline-none transition placeholder:text-muted-foreground hover:border-foreground/25 focus:border-sky-500/60 focus:ring-4 focus:ring-sky-500/10 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-100 dark:hover:border-white/20 dark:focus:border-sky-400/60 dark:focus:bg-white/[0.06] dark:focus:ring-sky-400/10";
 
 function mascararWhatsapp(campo: HTMLInputElement, anterior: string, operacao: string) {
   const valor = campo.value;
@@ -50,7 +50,7 @@ export function AvisosCanais({ selecao }: { selecao: Selecao }) {
     const ctrl = new AbortController();
     configInscricoes(ctrl.signal)
       .then(setConfig)
-      .catch(() => { if (!ctrl.signal.aborted) setConfig({ emailConfigurado: false, whatsappConfigurado: false }); });
+      .catch(() => { if (!ctrl.signal.aborted) setConfig({ push: "", emailConfigurado: false, whatsappConfigurado: false }); });
     return () => ctrl.abort();
   }, []);
 

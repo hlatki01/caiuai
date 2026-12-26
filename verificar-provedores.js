@@ -1,4 +1,4 @@
-﻿import { transporteSMTP, evolution } from "./provedores.js";
+import { transporteSMTP, evolution } from "./provedores.js";
 process.loadEnvFile(new URL(".env", import.meta.url));
 async function verificar(nome, fn) {
   try { console.log(nome, await fn()); }

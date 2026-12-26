@@ -1,5 +1,5 @@
-﻿import { createPortal } from "react-dom";
-import { ArrowRight, Droplets, Zap } from "lucide-react";
+import { createPortal } from "react-dom";
+import { ArrowRight, Droplets, Wifi, Zap } from "lucide-react";
 import { useLayoutEffect, useEffect, useMemo, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
@@ -59,14 +59,13 @@ function CartaoLocal({ local, historico, consultar }: {
       {local.tipo === "rua" && <div className="mt-0.5 text-xs text-muted-foreground">{bairros(local)}</div>}
       <div className="my-3 divide-y divide-border rounded-xl border border-border bg-muted/50 px-3">
         {local.servicos.map(s => {
-          const agua = s.servico === "agua";
-          const Icone = agua ? Droplets : Zap;
+          const [Icone, titulo] = ({ agua: [Droplets, "Água"], energia: [Zap, "Energia"], internet: [Wifi, "Internet"] } as const)[s.servico];
           return (
             <div key={s.servico} className="py-2.5">
               <div className="flex flex-wrap items-center justify-between gap-1.5">
                 <span className="flex items-center gap-2 text-sm font-semibold">
-                  <Icone size={17} className={agua ? "text-sky-600 dark:text-sky-400" : "text-amber-600 dark:text-amber-400"} />
-                  {agua ? "Água" : "Energia"}
+                  <Icone size={17} style={{ color: `var(--${s.servico})` }} />
+                  {titulo}
                 </span>
                 <div className="text-right text-xs font-medium">
                   {s.aberta && <div className="text-rose-600 dark:text-rose-300">{s.abertas} em aberto</div>}
@@ -131,7 +130,8 @@ export default function MapaCidade({ municipio, onConsultar }: {
 
   useEffect(() => {
     if (!div.current) return;
-    const m = L.map(div.current, { scrollWheelZoom: true });
+    const m = L.map(div.current, { scrollWheelZoom: true, zoomControl: false });
+    L.control.zoom({ zoomInTitle: "Aproximar", zoomOutTitle: "Afastar" }).addTo(m);
     mapa.current = m;
     m.getPane("tilePane")!.style.filter = "grayscale(100%) contrast(.84) brightness(1.08)";
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
@@ -162,7 +162,8 @@ export default function MapaCidade({ municipio, onConsultar }: {
           className: "grupo-relatos", popupAnchor: [0, -tamanho / 2 - 4], iconSize: [tamanho, tamanho],
           html: `<span style="display:grid;place-items:center;width:100%;height:100%;border-radius:50%;background:${cor};border:3px solid white;color:white;font:800 16px system-ui;box-shadow:0 0 0 7px ${cor}33,0 4px 12px #0f172a55">${total || "!"}</span>`,
         });
-        L.marker(m.unproject(centro), { icon, title: resumo + " · " + status, alt: resumo })
+        L.marker(m.unproject(centro), { icon, title: resumo + " · " + status })
+          .on("add", e => (e.target as L.Marker).getElement()?.setAttribute("aria-label", resumo + " · " + status))
           .bindPopup(alvo, { className: "mapa-detalhes", maxWidth: 360, minWidth: 0, autoPanPadding: [12, 12] })
           .on("popupopen", e => setDetalhes({ alvo, itens, popup: e.popup }))
           .on("popupclose", () => setDetalhes(d => d?.alvo === alvo ? null : d))
@@ -198,9 +199,9 @@ export default function MapaCidade({ municipio, onConsultar }: {
       <p className="mt-1 text-sm text-muted-foreground">{total} {total === 1 ? "relato" : "relatos"} · {abertas} em aberto · {total - abertas} encerrados. Posições aproximadas.</p>
       <div className="my-4 flex flex-wrap items-center justify-between gap-3 text-sm">
         <div className="flex rounded-lg border border-border p-1">
-          {Object.entries({ todos: "Tudo", energia: "Energia", agua: "Água" }).map(([key,label]) => (
+          {Object.entries({ todos: "Tudo", energia: "Energia", agua: "Água", internet: "Internet" }).map(([key,label]) => (
             <button key={key} aria-pressed={key === filtro} onClick={() => setFiltro(key)}
-              className="cursor-pointer rounded-md px-3 py-1.5 aria-pressed:bg-sky-600 aria-pressed:text-white">{label}</button>
+              className="cursor-pointer rounded-md px-3 py-1.5 aria-pressed:bg-blue-700 aria-pressed:text-white">{label}</button>
           ))}
         </div>
         <label className="flex items-center gap-2"><input type="checkbox" checked={historico}
@@ -227,7 +228,7 @@ export default function MapaCidade({ municipio, onConsultar }: {
               </button>
               {l.tipo === "rua" && <p className="text-xs text-muted-foreground">{bairros(l)}</p>}
               {l.servicos.map(s => <div key={s.servico} className="mt-3 text-xs leading-5">
-                <strong>{s.servico === "agua" ? "Água" : "Energia"}</strong>
+                <strong>{s.servico === "agua" ? "Água" : s.servico === "internet" ? "Internet" : "Energia"}</strong>
                 {s.aberta && <span className="font-semibold text-rose-600"> · Falta em aberto</span>}
                 {s.sintomas.map(v => <p key={v.rotulo}>{v.rotulo} ({v.total}) · {v.recente ? "Recente" : v.quando ? "Histórico" : "Sem data"}</p>)}
                 {historico && s.encerradas > 0 && <p className="text-muted-foreground">Relatos encerrados · {s.encerradas}</p>}

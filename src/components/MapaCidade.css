@@ -1,7 +1,7 @@
 .mapa-detalhes {
   --normal: #047857;
   --alerta: #be123c;
-  font-family: Inter, system-ui, sans-serif;
+  font-family: inherit;
 }
 .dark .mapa-detalhes {
   --normal: #34d399;

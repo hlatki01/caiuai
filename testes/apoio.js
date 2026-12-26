@@ -83,6 +83,6 @@ export async function subir(nome, arquivos = {}) {
 }
 
 export const energia = (extra = {}) => ({ id_ocorrencia: 1, municipio: "CURITIBA", bairro: "CENTRO", latitude: -25.4, longitude: -49.2,
-  qtd_consumidores: 10, data_inicio: "2026-12-26 08:00:00", previsao_restabelecimento: null, status_equipe: "Em deslocamento", eh_programada: false, ...extra });
+  qtd_consumidores: 10, data_inicio: "2026-12-25 08:00:00", previsao_restabelecimento: null, status_equipe: "Em deslocamento", eh_programada: false, ...extra });
 export const agua = (extra = {}) => ({ man_protocolo: 1, man_situacao: 2, man_motivo: "ROMPIMENTO DE REDE", man_previsao_inicio: "26/12/2026 08:00",
   man_previsao_fim: "26/12/2026 18:00", man_normalizacao_previsao: "26/12/2026 22:00", ...extra });

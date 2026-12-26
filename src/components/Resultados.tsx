@@ -12,8 +12,11 @@ import {
   Users,
   Zap,
 } from "lucide-react";
+import { Andamento, LinhaDoTempo } from "@/components/Andamento";
 import { AvisosCanais } from "@/components/AvisosCanais";
+import { Compartilhar } from "@/components/Compartilhar";
 import { Comunidade } from "@/components/Comunidade";
+import { HistoricoLocal } from "@/components/HistoricoLocal";
 import { Button } from "@/components/ui/button";
 import type { Agua, Energia, Interrupcao, Parada, Selecao, Situacao } from "@/lib/api";
 import {
@@ -225,12 +228,14 @@ function BlocoEnergia({ item, ehBairro }: { item: Interrupcao; ehBairro?: boolea
         <Users className="h-3.5 w-3.5" />
         {item.programada ? "Desligamento programado" : "Interrupção não programada"}
       </p>
+      <Andamento inicio={item.inicio} previsao={item.previsao} />
       <Linha chave="Bairro" valor={tituloBairro(item.bairro)} />
       <Linha chave="Consumidores afetados" valor={fmtNumero(item.consumidores)} />
       <Linha chave="Início" valor={item.inicio ? fmtHoraIso(item.inicio) : "—"} />
       <Linha chave="Previsão de retorno" valor={item.previsao ? fmtHoraIso(item.previsao) : "Sem previsão informada"} />
       {item.statusEquipe && <Linha chave="Equipe" valor={item.statusEquipe} />}
       <p className="text-xs leading-relaxed text-muted-foreground">{nota}</p>
+      <LinhaDoTempo id={item.id} />
     </div>
   );
 }
@@ -300,7 +305,7 @@ function CartaoAgua({ agua }: { agua: Agua | null }) {
     >
       <p>A Sanepar registra parada no abastecimento que atinge o seu endereço.</p>
       {paradas.map((p, i) => (
-        <BlocoAgua key={`${p.protocolo}-${i}`} parada={p} />
+        <BlocoAgua key={`${p.codigo}-${i}`} parada={p} />
       ))}
       {rodape}
     </Cartao>
@@ -318,6 +323,7 @@ function BlocoAgua({ parada }: { parada: Parada }) {
         <Droplets className="h-3.5 w-3.5" />
         {parada.situacaoTexto}
       </p>
+      <Andamento inicio={parada.inicio} previsao={parada.normalizacao ?? parada.fim} />
       {motivo && <Linha chave="Motivo" valor={motivo} />}
       {inicio && <Linha chave={parada.situacao === 1 ? "Início previsto" : "Início"} valor={inicio} />}
       {normalizacao ? (
@@ -357,7 +363,7 @@ export function Resultados({ selecao, dados, carregando, atualizadoEm, onAtualiz
             {ehBairro ? `Bairro ${selecao.rua}` : selecao.rua}
           </h2>
           <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
-            <MapPin className="h-4 w-4 text-muted-foreground/80" />
+            <MapPin className="h-4 w-4 text-muted-foreground" />
             <button type="button" onClick={onMapa} className="cursor-pointer font-medium text-sky-700 hover:underline dark:text-sky-300">
               Ver mapa de {selecao.municipio}
             </button>
@@ -374,7 +380,7 @@ export function Resultados({ selecao, dados, carregando, atualizadoEm, onAtualiz
 
         <div className="flex flex-wrap items-center gap-2 sm:gap-3">
           {atualizadoEm && !carregando && (
-            <span className="hidden text-xs text-muted-foreground/80 sm:inline">
+            <span className="hidden text-xs text-muted-foreground sm:inline">
               Atualizado às {fmtHoraCurta(atualizadoEm.toISOString())}
             </span>
           )}
@@ -405,6 +411,7 @@ export function Resultados({ selecao, dados, carregando, atualizadoEm, onAtualiz
             <RefreshCw className={cn("size-3.5", carregando && "animate-spin")} />
             Atualizar
           </Button>
+          {dados && <Compartilhar selecao={selecao} dados={dados} />}
         </div>
       </div>
 
@@ -412,6 +419,8 @@ export function Resultados({ selecao, dados, carregando, atualizadoEm, onAtualiz
         <CartaoEnergia energia={dados?.energia ?? null} cidade={selecao.municipio} ehBairro={ehBairro} />
         <CartaoAgua agua={dados?.agua ?? null} />
       </div>
+
+      {!carregando && dados && <HistoricoLocal selecao={selecao} />}
 
       {!carregando && dados && <Comunidade selecao={selecao} situacao={dados} />}
 

@@ -104,10 +104,10 @@ export function Combobox<T>({
           onBlur={() => onOpenChange(false)}
           onKeyDown={aoTeclar}
           className={cn(
-            "h-12 w-full rounded-xl border border-border bg-card pl-10 pr-9 text-sm text-foreground outline-none transition placeholder:text-muted-foreground/70",
+            "h-12 w-full rounded-xl border border-border bg-card pl-10 pr-9 text-sm text-foreground outline-none transition placeholder:text-muted-foreground",
             "hover:border-foreground/25 focus:border-sky-500/60 focus:ring-4 focus:ring-sky-500/10",
             "disabled:cursor-not-allowed disabled:opacity-50",
-            "dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-100 dark:placeholder:text-slate-500 dark:hover:border-white/20 dark:focus:border-sky-400/60 dark:focus:bg-white/[0.06] dark:focus:ring-sky-400/10",
+            "dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-100 dark:hover:border-white/20 dark:focus:border-sky-400/60 dark:focus:bg-white/[0.06] dark:focus:ring-sky-400/10",
           )}
         />
         {loading && (
@@ -148,7 +148,7 @@ export function Combobox<T>({
                   )}
                 >
                   <span className="min-w-0 max-w-full sm:flex-1">{getLabel(item)}</span>
-                  {meta && <span className="shrink-0 text-xs text-muted-foreground/80 dark:text-slate-500">{meta}</span>}
+                  {meta && <span className="shrink-0 text-xs text-muted-foreground">{meta}</span>}
                 </li>
               );
             })

@@ -16,10 +16,10 @@ export function Footer() {
             ["Sanepar", "0800 200 0115", "https://www.sanepar.com.br/esta-sem-agua"],
           ].map(([nome, telefone, url]) => (
             <div key={nome}>
-              <a href={url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 font-semibold text-foreground hover:underline">
+              <a href={url} target="_blank" rel="noopener noreferrer" className="flex min-h-7 items-center gap-1 font-semibold text-foreground hover:underline">
                 {nome} <ArrowUpRight size={14} />
               </a>
-              <a href={"tel:" + telefone.replaceAll(" ", "")} className="mt-1 block text-xs hover:underline">{telefone}</a>
+              <a href={"tel:" + telefone.replaceAll(" ", "")} className="flex min-h-7 items-center text-xs hover:underline">{telefone}</a>
             </div>
           ))}
         </div>

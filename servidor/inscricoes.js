@@ -9,7 +9,7 @@ const LIMITE_INSCRICOES = 20000;
 export const NOMES_CANAIS = { email: "E-mail", whatsapp: "WhatsApp", push: "Desktop" };
 export const EVENTOS = ["falta_energia", "falta_agua", "falta_internet", "normalizado", "previsao", "programada", "agravamento", "comunidade"];
 const PADRAO_PUSH = ["falta_energia", "falta_agua", "normalizado", "previsao", "programada", "comunidade"];
-const PREFERENCIAS = "eventos, silencio_inicio, silencio_fim, dias, intervalo_min, resumo, lembretes";
+const PREFERENCIAS = "operadora, eventos, silencio_inicio, silencio_fim, dias, intervalo_min, resumo, lembretes";
 
 const aleatorio = () => crypto.randomBytes(32).toString("hex");
 
@@ -33,16 +33,17 @@ export const chaveDaRua = (municipio, tipoLocal, rua) => `${compacto(municipio)}
 /* ------------------------------ Quem controla ----------------------------- */
 
 // Uma inscrição pode ser gerenciada no navegador de origem, no que confirmou e pela conta.
-const DO_DONO = "(controles @> array[$1::text] and (expira is null or expira > now()))";
+// `chaves` traz primeiro a do navegador e, se houver sessão, a da conta.
+const DO_DONO = "(controles && $1::text[] and (expira is null or expira > now()))";
 // A confirmação acrescenta o navegador que abriu o link por último: só ele pode copiar o canal.
-const podeCopiar = (s, dono) => s.confirmado && s.controles.at(-1) === dono;
+const podeCopiar = (s, [navegador, conta]) => s.confirmado && (s.controles.at(-1) === navegador || (!!conta && s.controles.includes(conta)));
 
 const paraNavegador = (s, dono) => ({
   municipio: s.municipio, rua: s.rua, tipo: s.tipo_local, bairro: s.bairro ?? undefined,
   pontos: s.tipo_local === "bairro" ? s.pontos : undefined,
   canal: NOMES_CANAIS[s.canal], ativo: s.ativo, pendente: !s.confirmado, copiavel: podeCopiar(s, dono),
   pausadoAte: s.pausado_ate,
-  preferencias: { eventos: s.eventos, silencioInicio: s.silencio_inicio, silencioFim: s.silencio_fim, dias: s.dias,
+  preferencias: { eventos: s.eventos, operadora: s.operadora, silencioInicio: s.silencio_inicio, silencioFim: s.silencio_fim, dias: s.dias,
     intervaloMin: s.intervalo_min, resumo: s.resumo, lembretes: s.lembretes },
 });
 
@@ -63,8 +64,8 @@ export function lerPreferencias(p) {
     (inteiroEntre(p.silencioInicio, 0, 1439) && inteiroEntre(p.silencioFim, 0, 1439) && p.silencioInicio !== p.silencioFim);
   if (!silencio || !listaDe(p.eventos, e => EVENTOS.includes(e)) || !listaDe(p.dias, d => inteiroEntre(d, 0, 6)) || !p.dias.length ||
       !inteiroEntre(p.intervaloMin, 0, 1440) || !["nenhum", "diario", "semanal"].includes(p.resumo) ||
-      !listaDe(p.lembretes, h => [24, 6, 1].includes(h))) return null;
-  return [p.eventos, p.silencioInicio ?? null, p.silencioFim ?? null, p.dias, p.intervaloMin, p.resumo, p.lembretes];
+      !listaDe(p.lembretes, h => [24, 6, 1].includes(h)) || (p.operadora != null && !/^[a-z0-9-]{1,60}$/.test(p.operadora))) return null;
+  return [p.operadora ?? null, p.eventos, p.silencioInicio ?? null, p.silencioFim ?? null, p.dias, p.intervaloMin, p.resumo, p.lembretes];
 }
 
 /* ----------------------------- Gerenciar avisos ---------------------------- */
@@ -97,7 +98,7 @@ export async function alterarAvisos(dados, dono) {
     const total = (await q(`select id from inscricoes where ${alvo} for update`, base)).length;
     if (dados.acao === "remover") await q(`delete from inscricoes where ${alvo}`, base);
     else if (dados.acao === "configurar") {
-      await q(`update inscricoes set (${PREFERENCIAS}) = ($4, $5, $6, $7, $8, $9, $10) where ${alvo}`, [...base, ...preferencias]);
+      await q(`update inscricoes set (${PREFERENCIAS}) = ((select id from operadoras where id = $4), $5, $6, $7, $8, $9, $10, $11) where ${alvo}`, [...base, ...preferencias]);
     } else if (ate) {
       await q(`update inscricoes set pausado_ate = $4 where ${alvo} and confirmado`, [...base, ate]);
     } else {
@@ -142,7 +143,7 @@ async function prepararLocal(dados) {
 
 const inserir = (q, local, dono, extra) => {
   const linha = { id: crypto.randomUUID(), chave_rua: local.chave, tipo_local: local.tipoLocal, municipio: local.municipio,
-    rua: local.rua, bairro: local.bairro, pontos: JSON.stringify(local.pontos), controles: [dono], solicitado_em: new Date(), ...extra };
+    rua: local.rua, bairro: local.bairro, pontos: JSON.stringify(local.pontos), controles: dono, solicitado_em: new Date(), ...extra };
   const nomes = Object.keys(linha);
   return q(`insert into inscricoes (${nomes.join(", ")}) values (${nomes.map((_, i) => `$${i + 1}`).join(", ")}) returning *`, Object.values(linha));
 };
@@ -169,17 +170,17 @@ export async function copiarAvisos(dados, dono) {
     for (const f of fontes) {
       const preferencias = Object.fromEntries(PREFERENCIAS.split(", ").map(c => [c, f[c]]));
       const [atual] = await q("select * from inscricoes where canal = $1 and destino = $2 and chave_rua = $3 for update", [f.canal, f.destino, destino]);
-      if (atual && (!atual.expira || atual.expira > new Date()) && (!atual.confirmado || !atual.controles.includes(dono))) {
+      if (atual && (!atual.expira || atual.expira > new Date()) && (!atual.confirmado || !atual.controles.some(c => dono.includes(c)))) {
         throw Object.assign(new Error("conflito"), { resposta: { status: 409, erro: "Já existe uma inscrição pendente ou de outro navegador no destino. Confira seus avisos." } });
       }
       if (atual?.confirmado) {
-        await q(`update inscricoes set (${PREFERENCIAS}) = ($2, $3, $4, $5, $6, $7, $8),
-          revisao = revisao + (ativo <> $9)::int, estado = case when ativo <> $9 then '{}'::jsonb else estado end, ativo = $9 where id = $1`,
+        await q(`update inscricoes set (${PREFERENCIAS}) = ($2, $3, $4, $5, $6, $7, $8, $9),
+          revisao = revisao + (ativo <> $10)::int, estado = case when ativo <> $10 then '{}'::jsonb else estado end, ativo = $10 where id = $1`,
         [atual.id, ...Object.values(preferencias), f.ativo]);
         continue;
       }
       if (atual) await q("delete from inscricoes where id = $1", [atual.id]);
-      await inserir(q, preparo.local, dono, { canal: f.canal, destino: f.destino, confirmado: true, confirmado_em: new Date(), ativo: f.ativo,
+      await inserir(q, preparo.local, dono, { canal: f.canal, destino: f.destino, controles: [...dono].reverse(), confirmado: true, confirmado_em: new Date(), ativo: f.ativo,
         token: aleatorio(), ...preferencias });
     }
     return null;
@@ -225,7 +226,7 @@ async function solicitarCanal(local, dono, canal, destino, configurado) {
     }
     if (await cheio(q)) return { erro: true, mensagem: "Limite de inscrições atingido." };
     await q("delete from inscricoes where canal = $1 and destino = $2 and chave_rua = $3", [canal, destino, local.chave]);
-    await inserir(q, local, dono, { canal, destino, codigo, expira: new Date(Date.now() + 30 * 60000) });
+    await inserir(q, local, dono, { canal, destino, controles: [dono[0]], codigo, expira: new Date(Date.now() + 30 * 60000) });
   });
   if (pedido) return pedido;
   const link = `${publicUrl()}/api/inscricoes/confirmar?token=${codigo}`;
@@ -257,8 +258,8 @@ export async function inscricaoPeloLink(token, confirmar) {
 }
 export async function confirmarInscricao(id, dono) {
   return uma(`update inscricoes set codigo = null, expira = null, confirmado = true, confirmado_em = now(), ativo = true, token = $2,
-    controles = array_append(array_remove(controles, $3), $3) where id = $1 and codigo is not null and expira > now() returning *`,
-  [id, aleatorio(), dono]);
+    controles = $4::text[] || array_append(array_remove(controles, $3), $3) where id = $1 and codigo is not null and expira > now() returning *`,
+  [id, aleatorio(), dono[0], dono.slice(1)]);
 }
 export const cancelarInscricao = id => consulta("delete from inscricoes where id = $1", [id]);
 
@@ -277,9 +278,9 @@ export async function assinarPush(dados, dono) {
     const [atual] = await q("select id from inscricoes where canal = 'push' and destino = $1 and chave_rua = $2 for update", [endpoint, preparo.local.chave]);
     if (atual) {
       await q(`update inscricoes set ativo = true, pausado_ate = null, revisao = revisao + (not ativo)::int, controles = $2,
-        estado = case when ativo then estado else '{}'::jsonb end where id = $1`, [atual.id, [dono]]);
+        estado = case when ativo then estado else '{}'::jsonb end where id = $1`, [atual.id, [dono[0]]]);
     } else {
-      await inserir(q, preparo.local, dono, { canal: "push", destino: endpoint, confirmado: true, confirmado_em: new Date(), ativo: true,
+      await inserir(q, preparo.local, dono, { canal: "push", destino: endpoint, controles: [dono[0]], confirmado: true, confirmado_em: new Date(), ativo: true,
         token: aleatorio(), eventos: PADRAO_PUSH });
     }
   });

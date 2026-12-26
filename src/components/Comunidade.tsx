@@ -1,10 +1,12 @@
-import { useEffect, useState } from "react";
-import { CircleAlert, CircleCheck, Droplets, History, ThumbsDown, ThumbsUp, Users, Zap } from "lucide-react";
+import { useEffect, useState, type FormEvent } from "react";
+import { CircleAlert, CircleCheck, Droplets, History, ThumbsDown, ThumbsUp, Users, Wifi, Zap } from "lucide-react";
 import { GraficoFaltas } from "@/components/GraficoFaltas";
 import { Button } from "@/components/ui/button";
 import {
   buscarComunidade,
+  buscarOperadoras,
   relatarComunidade,
+  sugerirOperadora,
   votarRelato,
   votarSintoma,
   type ComunidadeDados,
@@ -15,26 +17,8 @@ import {
   type VotoRelato,
 } from "@/lib/api";
 import { getDispositivo } from "@/lib/dispositivo";
-import { fmtHoraIso } from "@/lib/format";
+import { fmtDecorrido, fmtDuracao, fmtHoraIso } from "@/lib/format";
 import { cn } from "@/lib/utils";
-
-function fmtDuracao(ms: number): string {
-  const min = Math.max(0, Math.round(ms / 60000));
-  if (min < 1) return "menos de 1 min";
-  if (min < 60) return `${min} min`;
-  const h = Math.floor(min / 60);
-  const m = min % 60;
-  if (h < 24) return m ? `${h} h ${m} min` : `${h} h`;
-  const d = Math.floor(h / 24);
-  const hr = h % 24;
-  return hr ? `${d} d ${hr} h` : `${d} d`;
-}
-
-function fmtDecorrido(iso: string): string {
-  const inicio = new Date(iso).getTime();
-  if (Number.isNaN(inicio)) return "";
-  return fmtDuracao(Date.now() - inicio);
-}
 
 function BotaoVoto({
   tipo,
@@ -84,12 +68,14 @@ function LinhaRelato({
   ocupado: string | null;
   onVotar: (voto: VotoRelato) => void;
 }) {
-  const servico = relato.servico === "energia" ? "Energia" : "Água";
+  const servico = relato.servico === "energia" ? "Energia" : relato.servico === "agua" ? "Água" : `Internet ${relato.operadora?.nome ?? ""}`.trim();
+  const pessoas = relato.pessoas === 1 ? "1 pessoa relatou" : `${relato.pessoas} pessoas confirmam`;
   const detalhe = emAndamento
-    ? `Em andamento, ${fmtDecorrido(relato.inicio)}`
+    ? relato.recente ? `Em andamento há ${fmtDecorrido(relato.inicio)} · ${pessoas}` : `Sem confirmação recente · última há ${fmtDecorrido(relato.confirmadoEm)}`
     : relato.duracaoMs != null
       ? `Ficou fora por ${fmtDuracao(relato.duracaoMs)}`
       : "Duração não informada";
+  const problema = relato.problema ? ` · ${relato.problema}` : "";
   return (
     <li className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-border bg-muted/40 px-3.5 py-2.5 text-sm dark:border-white/8 dark:bg-black/20">
       <span className="flex min-w-0 flex-1 flex-col">
@@ -97,7 +83,7 @@ function LinhaRelato({
           {relato.origem} · {servico} · {fmtHoraIso(relato.inicio) || "—"}
         </span>
         <span className={cn("text-xs", emAndamento ? "text-amber-700 dark:text-amber-200/90" : "text-muted-foreground")}>
-          {detalhe}
+          {detalhe}{problema}
         </span>
       </span>
       <div className="flex items-center gap-1.5">
@@ -120,17 +106,71 @@ function LinhaRelato({
   );
 }
 
-/** A Sanepar envia "dd/mm/aaaa hh:mm" no horário de Brasília. */
-function saneparParaIso(txt: string | null | undefined): string | null {
-  if (!txt) return null;
-  const m = /^(\d{2})\/(\d{2})\/(\d{4})\s+(\d{2}):(\d{2})/.exec(String(txt).trim());
-  if (!m) {
-    const d = new Date(txt);
-    return Number.isNaN(d.getTime()) ? null : d.toISOString();
+const PROBLEMAS = [["sem_conexao", "Sem conexão"], ["lenta", "Internet lenta"], ["oscilando", "Oscilando"]] as const;
+
+/** Internet não tem fonte oficial pública: só aparece o que os moradores contam, por operadora. */
+function Internet({ abertos, ocupado, onRelatar }: {
+  abertos: RelatoComunidade[]; ocupado: boolean; onRelatar: (acao: "sem" | "voltou", d: { operadora: string; problema: string }) => void;
+}) {
+  const [operadoras, setOperadoras] = useState<{ id: string; nome: string }[]>([]);
+  const [operadora, setOperadora] = useState(() => { try { return localStorage.getItem("operadora") ?? ""; } catch { return ""; } });
+  const [problema, setProblema] = useState<string>("sem_conexao");
+  const [nome, setNome] = useState("");
+  const [aviso, setAviso] = useState("");
+  useEffect(() => { buscarOperadoras().then(setOperadoras).catch(() => setAviso("Não foi possível carregar as operadoras.")); }, []);
+  const campo = "mt-1.5 block h-10 w-full rounded-lg border border-border bg-card px-3 text-sm text-foreground";
+  const minha = operadoras.some(o => o.id === operadora) ? operadora : "";
+
+  function escolher(id: string) {
+    setOperadora(id);
+    try { localStorage.setItem("operadora", id); } catch { /* sem armazenamento */ }
   }
-  const d = new Date(`${m[3]}-${m[2]}-${m[1]}T${m[4]}:${m[5]}:00-03:00`);
-  return Number.isNaN(d.getTime()) ? null : d.toISOString();
+  async function sugerir(e: FormEvent) {
+    e.preventDefault();
+    try {
+      await sugerirOperadora(nome);
+      setNome("");
+      setAviso("Sugestão recebida. O provedor aparece na lista depois de conferido.");
+    } catch (erro) {
+      setAviso(erro instanceof Error ? erro.message : "Não foi possível enviar a sugestão.");
+    }
+  }
+  return (
+    <div className="mt-4 rounded-xl border border-border bg-muted/40 p-4 dark:border-white/8 dark:bg-black/20">
+      <p className="flex items-center gap-2 text-sm font-semibold text-foreground"><Wifi className="h-4 w-4 text-muted-foreground" /> Internet</p>
+      <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+        {abertos.length ? abertos.map(r => `${r.operadora?.nome}: ${r.problema?.toLowerCase()} desde ${fmtHoraIso(r.inicio)}`).join(" · ") : "Nenhum relato em aberto."} Só relatos de moradores: as operadoras não publicam esses dados.
+      </p>
+      <div className="mt-3 grid gap-3 text-xs font-medium text-muted-foreground sm:grid-cols-2">
+        <label>Operadora
+          <select className={campo} value={minha} onChange={e => escolher(e.target.value)}>
+            <option value="">Escolha</option>
+            {operadoras.map(o => <option key={o.id} value={o.id}>{o.nome}</option>)}
+          </select>
+        </label>
+        <label>Problema
+          <select className={campo} value={problema} onChange={e => setProblema(e.target.value)}>
+            {PROBLEMAS.map(([id, texto]) => <option key={id} value={id}>{texto}</option>)}
+          </select>
+        </label>
+      </div>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Button type="button" variant="outline" size="sm" className="h-9" disabled={ocupado || !minha} onClick={() => onRelatar("sem", { operadora: minha, problema })}>Relatar falha</Button>
+        <Button type="button" variant="outline" size="sm" className="h-9" disabled={ocupado || !minha} onClick={() => onRelatar("voltou", { operadora: minha, problema })}>A internet já voltou</Button>
+      </div>
+      <details className="mt-3 text-xs">
+        <summary className="cursor-pointer font-medium text-blue-700 dark:text-blue-300">Meu provedor não está na lista</summary>
+        <form onSubmit={e => void sugerir(e)} className="mt-2 flex gap-2">
+          <input aria-label="Nome do provedor" required minLength={2} maxLength={60} value={nome} onChange={e => setNome(e.target.value)} className="h-9 min-w-0 flex-1 rounded-lg border border-border bg-card px-3 text-sm" />
+          <Button type="submit" size="sm" variant="outline" className="h-9">Sugerir</Button>
+        </form>
+      </details>
+      {aviso && <p role="status" className="mt-2 text-xs">{aviso}</p>}
+    </div>
+  );
 }
+
+const NOME: Record<Servico, string> = { energia: "a luz", agua: "a água", internet: "a internet" };
 
 export function Comunidade({ selecao, situacao }: { selecao: Selecao; situacao: Situacao | null }) {
   const [dispositivo] = useState(getDispositivo);
@@ -167,7 +207,7 @@ export function Comunidade({ selecao, situacao }: { selecao: Selecao; situacao: 
     setDados(d);
   }
 
-  function infoOficial(servico: Servico): { ativa: boolean; inicio: string | null; fonte: string } {
+  function infoOficial(servico: "energia" | "agua"): { ativa: boolean; inicio: string | null; fonte: string } {
     if (servico === "energia") {
       const afetando = situacao?.energia.ok ? situacao.energia.interrupcoes.filter((i) => i.afeta) : [];
       const inicios = afetando
@@ -178,17 +218,17 @@ export function Comunidade({ selecao, situacao }: { selecao: Selecao; situacao: 
     }
     const paradas = situacao?.agua.ok ? situacao.agua.paradas.filter((p) => p.situacao !== 4) : [];
     const inicios = paradas
-      .map((p) => saneparParaIso(p.inicio))
+      .map((p) => p.inicio)
       .filter((x): x is string => !!x)
       .sort();
     return { ativa: paradas.length > 0, inicio: inicios[0] ?? null, fonte: "Sanepar" };
   }
 
-  async function relatar(servico: Servico, acao: "sem" | "voltou") {
+  async function relatar(servico: Servico, acao: "sem" | "voltou", internet?: { operadora: string; problema: string }) {
     setOcupado(`${servico}-${acao}`);
     setAviso(null);
     try {
-      const oficial = infoOficial(servico);
+      const oficial = servico === "internet" ? null : infoOficial(servico);
       const resp = await relatarComunidade({
         tipoLocal,
         municipio,
@@ -196,15 +236,16 @@ export function Comunidade({ selecao, situacao }: { selecao: Selecao; situacao: 
         dispositivo,
         servico,
         acao,
-        inicio: acao === "voltou" ? (oficial.inicio ?? undefined) : undefined,
+        inicio: acao === "voltou" ? (oficial?.inicio ?? undefined) : undefined,
+        ...internet,
       });
       await recarregar();
       setAvisoOk(true);
-      const alvo = servico === "energia" ? "a luz" : "a água";
+      const alvo = NOME[servico];
       if (acao === "sem") {
         setAviso(
           resp.jaRegistrado
-            ? `Já existe uma falta em aberto registrada pela comunidade para ${servico === "energia" ? "energia" : "água"} aqui.`
+            ? `Sua confirmação foi somada à falta já registrada aqui: ${resp.relato.pessoas} ${resp.relato.pessoas === 1 ? "pessoa" : "pessoas"} até agora.`
             : `Registramos que ${alvo} caiu. Quando voltar, toque em "já voltou" para encerrar e guardar quanto tempo ficou fora.`,
         );
       } else if (resp.jaRegistrado) {
@@ -394,6 +435,8 @@ export function Comunidade({ selecao, situacao }: { selecao: Selecao; situacao: 
               );
             })}
           </div>
+
+          <Internet abertos={dados.abertos.filter(r => r.servico === "internet" && r.direto)} ocupado={ocupado !== null} onRelatar={(acao, d) => void relatar("internet", acao, d)} />
 
           <GraficoFaltas grafico={dados.grafico} />
 

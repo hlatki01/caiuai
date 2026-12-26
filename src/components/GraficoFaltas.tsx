@@ -4,7 +4,7 @@ import type { GraficoFaltas as Grafico } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 type Periodo = "dia" | "mes" | "ano";
-type FiltroServico = "agua" | "energia" | "tudo";
+type FiltroServico = "agua" | "energia" | "internet" | "tudo";
 
 const PERIODOS: { valor: Periodo; rotulo: string; descricao: string }[] = [
   { valor: "dia", rotulo: "Dia", descricao: "últimos 14 dias" },
@@ -15,6 +15,7 @@ const PERIODOS: { valor: Periodo; rotulo: string; descricao: string }[] = [
 const SERVICOS: { valor: FiltroServico; rotulo: string }[] = [
   { valor: "agua", rotulo: "Água" },
   { valor: "energia", rotulo: "Energia" },
+  { valor: "internet", rotulo: "Internet" },
   { valor: "tudo", rotulo: "Tudo" },
 ];
 
@@ -28,19 +29,13 @@ export function GraficoFaltas({ grafico }: { grafico: Grafico }) {
   const [servico, setServico] = useState<FiltroServico>("tudo");
 
   const pontos = grafico[periodo] ?? [];
-  const valor = (p: { agua: number; energia: number }) =>
-    servico === "agua" ? p.agua : servico === "energia" ? p.energia : p.agua + p.energia;
+  const valor = (p: (typeof pontos)[number]) => (servico === "tudo" ? p.agua + p.energia + p.internet : p[servico]);
   const maximo = Math.max(1, ...pontos.map(valor));
   const total = pontos.reduce((soma, p) => soma + valor(p), 0);
-  const nomeServico = servico === "agua" ? "água" : servico === "energia" ? "energia" : "água e energia";
+  const nomeServico = servico === "agua" ? "água" : servico === "tudo" ? "energia, água e internet" : servico;
   const descricaoPeriodo = PERIODOS.find((p) => p.valor === periodo)?.descricao ?? "";
 
-  const corBarra =
-    servico === "agua"
-      ? "bg-sky-500/75 dark:bg-sky-400/70"
-      : servico === "energia"
-        ? "bg-amber-500/75 dark:bg-amber-400/70"
-        : "bg-emerald-500/70 dark:bg-emerald-400/60";
+  const cor = servico === "tudo" ? "var(--muted-foreground)" : `var(--${servico})`;
 
   return (
     <div className="mt-4 rounded-xl border border-border bg-muted/40 p-4 dark:border-white/8 dark:bg-black/20">
@@ -48,7 +43,7 @@ export function GraficoFaltas({ grafico }: { grafico: Grafico }) {
         <div>
           <p className="flex items-center gap-2 text-sm font-semibold text-foreground">
             <BarChart3 className="h-4 w-4 text-muted-foreground" />
-            Interrupções por período
+            Relatos por período
           </p>
           <p className="mt-1 text-xs text-muted-foreground">
             {total} {total === 1 ? "relato" : "relatos"} · {descricaoPeriodo}
@@ -123,8 +118,8 @@ export function GraficoFaltas({ grafico }: { grafico: Grafico }) {
               </span>
               <div className="flex h-28 w-full items-end justify-center">
                 <div
-                  className={cn("w-full max-w-9 rounded-t-md", v > 0 ? corBarra : "bg-zinc-300/70 dark:bg-white/10")}
-                  style={{ height: `${v > 0 ? altura : 4}%` }}
+                  className={cn("w-full max-w-6 rounded-t-sm", !v && "bg-zinc-300/70 dark:bg-white/10")}
+                  style={{ height: `${altura}%`, background: v ? cor : undefined }}
                 />
               </div>
               <span className="max-w-full truncate text-[10px] text-muted-foreground">
