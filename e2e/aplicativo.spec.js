@@ -134,11 +134,14 @@ test.describe("com falta de energia", () => {
   test("painel e mapa do estado", async ({ page }, info) => {
     await page.goto("/");
     await expect(page.getByText("consumidores sem energia, em 1 interrupção de 1 município")).toBeVisible();
+    await expect(page.getByText("A Sanepar não informa o estado inteiro.")).toBeVisible();
     await acessivel(page, "início");
     await page.getByRole("link", { name: "Abrir mapa" }).click();
     await expect(page.getByRole("heading", { name: "Mapa do Paraná" })).toBeVisible();
     await expect(page.getByRole("row", { name: /Irati 1\.042 1 0 0/ })).toBeVisible();
     const mapa = page.getByLabel("Mapa de interrupções no Paraná");
+    // No celular, o fundo do estado inteiro sai do próprio site.
+    if (info.project.name === "celular-escuro") await expect.poll(() => mapa.locator('img[src^="/fundo/6-"]').evaluateAll(l => l.length > 0 && l.every(i => i.complete && i.naturalWidth === 256))).toBe(true);
     expect((await mapa.boundingBox()).width).toBe(await page.evaluate(() => document.documentElement.clientWidth));
     await acessivel(page, "mapa");
     await page.getByRole("button", { name: "Irati: 1 registro" }).click();

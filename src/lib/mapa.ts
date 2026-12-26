@@ -31,12 +31,19 @@ export function iconeDoGrupo(texto: string | number, { cor, tamanho }: { cor: st
   });
 }
 
+/** O estado inteiro na tela do celular (zoom 6) usa cópias cinza e leves em public/fundo, para não esperar outro site. */
+class Fundo extends L.TileLayer {
+  getTileUrl(c: L.Coords) {
+    return c.z === 6 && c.x >= 21 && c.x <= 24 && c.y >= 34 && c.y <= 38 ? `/fundo/6-${c.x}-${c.y}.webp` : super.getTileUrl(c);
+  }
+}
+
 /** Mapa com o fundo cinza do CaiuAI. */
 export function criarMapa(div: HTMLElement, opcoes: L.MapOptions, creditos = "") {
   const m = L.map(div, { zoomControl: false, ...opcoes });
   L.control.zoom({ zoomInTitle: "Aproximar", zoomOutTitle: "Afastar" }).addTo(m);
   m.getPane("tilePane")!.style.filter = "grayscale(100%) contrast(.84) brightness(1.08)";
-  const fundo = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  const fundo = new Fundo("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 19, attribution: `&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>${creditos}`,
   }).addTo(m);
   return { m, fundo };
