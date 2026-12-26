@@ -2,7 +2,7 @@
 import * as webpush from "web-push";
 import { evolution, transporteSMTP } from "../provedores.js";
 import { consulta, uma } from "./banco.js";
-import { escapar } from "./util.js";
+import { escapar, registrar } from "./util.js";
 
 export function publicUrl() {
   return (process.env.PUBLIC_URL || `http://127.0.0.1:${Number(process.env.PORT) || 3000}`).replace(/\/+$/, "");
@@ -96,6 +96,7 @@ export async function enviarPush(assinatura, dados) {
   const resp = await fetch(pedido.endpoint, {
     method: "POST", headers: pedido.headers, body: pedido.body, signal: AbortSignal.timeout(15000), redirect: "error",
   });
+  if (!resp.ok) registrar("aviso", "push_recusado", { status: resp.status, servico: new URL(pedido.endpoint).hostname, resposta: (await resp.text()).slice(0, 200) });
   if (resp.status === 404 || resp.status === 410) return false;
   if (!resp.ok) throw new Error(`Push HTTP ${resp.status}`);
   return true;

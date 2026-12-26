@@ -72,6 +72,8 @@ globalThis.fetch = async (entrada, opcoes) => {
     return Response.json({});
   }
   if (["127.0.0.1", "localhost"].includes(url.hostname)) return fetchReal(entrada, opcoes);
+  // Só homologacao/push-real.js liga isto, para o próprio navegador descartável.
+  if (process.env.PUSH_REAL === "1" && /(^|\.)(fcm\.googleapis\.com|push\.services\.mozilla\.com)$/.test(url.hostname)) return fetchReal(entrada, opcoes);
   if (!soLeitura.has(url.hostname)) throw new Error(`Simulador: acesso externo bloqueado (${url.hostname})`);
   return process.env.FONTES_SIMULADAS === "1" ? fonte(url) : fetchReal(entrada, opcoes);
 };

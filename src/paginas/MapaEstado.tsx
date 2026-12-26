@@ -99,7 +99,8 @@ export default function MapaEstado() {
     const m = L.map(div.current!, { zoomControl: false, minZoom: 6, maxBounds: L.latLngBounds(PARANA).pad(0.6) }).fitBounds(PARANA);
     mapa.current = m;
     m.getPane("tilePane")!.style.filter = "grayscale(100%) contrast(.84) brightness(1.08)";
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 18, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · Malha IBGE' }).addTo(m);
+    // No zoom 6, do celular com o estado inteiro, a malha já basta e o fundo só atrasaria a página.
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { minZoom: 7, maxZoom: 18, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · Malha IBGE' }).addTo(m);
     L.control.zoom({ zoomInTitle: "Aproximar", zoomOutTitle: "Afastar" }).addTo(m);
     const medida = new ResizeObserver(() => m.invalidateSize());
     medida.observe(div.current!);

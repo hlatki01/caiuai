@@ -272,10 +272,19 @@ test("ciclo de vida dos avisos", async t => {
     await app.cicloEnergia();
     assert.deepEqual(canais(), ["email", "push", "whatsapp"]);
     const [aviso] = await consulta("select a.* from avisos a join inscricoes i on i.id = a.inscricao_id where canal = 'push'");
+    // A confirmação do navegador pode chegar antes de o envio ser anotado.
+    await consulta("update avisos set status = 'enviando', enviado_em = null where id = $1", [aviso.id]);
     await api("push/recebido", { codigo: aviso.codigo });
-    assert.equal((await consulta("select status from avisos where id = $1", [aviso.id]))[0].status, "entregue");
+    const [entregue] = await consulta("select status, enviado_em from avisos where id = $1", [aviso.id]);
+    assert.equal(entregue.status, "entregue");
+    assert.ok(entregue.enviado_em);
     falhar.add("push").codigo = 410;
     await normalizar();
+    const [recusado] = await consulta("select a.status, a.tentativas, a.proxima_em - now() < interval '11 seconds' as logo from avisos a join inscricoes i on i.id = a.inscricao_id where canal = 'push' order by a.id desc limit 1");
+    assert.deepEqual(recusado, { status: "pendente", tentativas: 1, logo: true }, "410 em assinatura nova é tentado de novo, sem apagar");
+    await consulta("update push_assinaturas set criada_em = criada_em - interval '11 minutes'");
+    await adiantarFila();
+    await app.cicloEnergia();
     falhar.clear();
     assert.equal((await registros()).filter(x => x.canal === "push").length, 0);
     envios.length = 0;

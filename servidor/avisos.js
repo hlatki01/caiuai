@@ -11,6 +11,8 @@ import { escapar, formatarQuando, registrar } from "./util.js";
 const HORA = 3600000;
 /** Espera antes de cada nova tentativa, em segundos. Depois da última, o aviso é dado como falho. */
 const ESPERAS = [60, 300, 900, 3600, 10800];
+/** O Google chega a responder 410 nos primeiros segundos de uma assinatura válida. Nova assim, a recusa não prova que ela acabou. */
+const ASSINATURA_NOVA = 10 * 60000;
 const SERVICOS = { energia: "Energia elétrica (Copel)", agua: "Água (Sanepar)" };
 
 /* ---------------------------------- Textos --------------------------------- */
@@ -287,6 +289,9 @@ async function entregar(a, s) {
   }
   const assinatura = await uma("select * from push_assinaturas where endpoint = $1", [s.destino]);
   if (assinatura && await enviarPush(assinatura, { titulo: a.titulo, corpo: `${nome}, ${s.municipio}: ${a.linhas[0]}`, url: link, codigo: a.codigo })) return true;
+  if (assinatura && Date.now() - assinatura.criada_em < ASSINATURA_NOVA) {
+    throw Object.assign(new Error("Assinatura nova ainda não reconhecida pelo serviço de push"), { espera: 10 });
+  }
   // O navegador descartou a assinatura: não há mais para onde enviar.
   await consulta("delete from inscricoes where canal = 'push' and destino = $1", [s.destino]);
   await consulta("delete from push_assinaturas where endpoint = $1", [s.destino]);
@@ -324,7 +329,7 @@ async function processarUm() {
     }
     await concluir(...(await entregar(a, s) ? ["aceito"] : ["cancelado", "Avisos alterados antes do envio"]));
   } catch (erro) {
-    const espera = ESPERAS[a.tentativas - 1];
+    const espera = (a.tentativas === 1 && erro.espera) || ESPERAS[a.tentativas - 1];
     const detalhe = String(erro.message).slice(0, 200);
     if (espera) await concluir("pendente", detalhe, new Date(Date.now() + espera * 1000));
     else await concluir("falhou", detalhe);
@@ -378,5 +383,5 @@ export async function marcarLidas(dono, ids) {
 
 /** O service worker confirma que a notificação chegou ao aparelho. */
 export const confirmarEntrega = codigo => consulta(
-  "update avisos set status = 'entregue', entregue_em = now() where codigo = $1 and status in ('aceito', 'enviando')", [codigo]);
+  "update avisos set status = 'entregue', entregue_em = now(), enviado_em = coalesce(enviado_em, now()) where codigo = $1 and status in ('aceito', 'enviando')", [codigo]);
 

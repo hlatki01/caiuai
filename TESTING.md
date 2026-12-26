@@ -13,4 +13,6 @@
 - **Sem envios reais:** `homologacao/simulador.js` grava toda mensagem em arquivo e bloqueia qualquer outro acesso externo. `data/cenario.json` define o que as fontes respondem.
 - Primeira vez na máquina: `npx playwright install chromium firefox webkit`.
 
-Não coberto: a entrega do Web Push pelos serviços do Google, da Mozilla e da Apple em aparelho físico. Confira com o botão "Testar Desktop".
+    node homologacao/push-real.js            # entrega real de Web Push em um Chrome descartável
+
+Não coberto: Web Push em celular físico. Confira com o botão "Testar Desktop".
