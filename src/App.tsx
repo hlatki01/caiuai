@@ -4,6 +4,7 @@ import { FaixaApp } from "@/components/FaixaApp";
 import { Footer } from "@/components/Footer";
 import { Navbar } from "@/components/Navbar";
 import { lerRota, useEndereco } from "@/lib/rota";
+import { cn } from "@/lib/utils";
 import { Inicio } from "@/paginas/Inicio";
 import { PaginaLocal } from "@/paginas/PaginaLocal";
 
@@ -44,18 +45,18 @@ export default function App() {
   // A página de cidade põe o próprio título quando os dados chegam.
   useEffect(() => { if (rota.pagina !== "local") document.title = TITULOS[rota.pagina]; }, [rota.pagina]);
   return (
-    <div className="relative flex min-h-screen flex-col bg-background text-foreground">
+    <div className="relative flex min-h-dvh flex-col bg-background text-foreground">
       <Navbar caminho={caminho} />
       <FaixaApp />
-      {/* A altura mínima evita que o rodapé pule enquanto os dados chegam. */}
-      <main id="conteudo" tabIndex={-1} className="min-h-dvh flex-1 outline-none">
+      {/* A altura mínima evita que o rodapé pule enquanto os dados chegam. A administração não tem rodapé e cabe na tela. */}
+      <main id="conteudo" tabIndex={-1} className={cn("flex-1 outline-none", rota.pagina === "admin" ? "flex flex-col" : "min-h-dvh")}>
         <Suspense fallback={<p className="mx-auto max-w-6xl px-4 py-10 sm:px-8">Carregando…</p>}>
           {rota.pagina === "mapa" ? <MapaEstado /> : rota.pagina === "ranking" ? <Ranking /> : rota.pagina === "admin" ? <Admin />
             : rota.pagina === "privacidade" ? <Privacidade /> : rota.pagina === "termos" ? <Termos />
             : rota.pagina === "local" ? <PaginaLocal servico={rota.servico} cidade={rota.cidade} bairro={rota.bairro} /> : <Inicio busca={busca} />}
         </Suspense>
       </main>
-      <Footer />
+      {rota.pagina !== "admin" && <Footer />}
       <VoltarAoTopo />
     </div>
   );

@@ -18,7 +18,7 @@ Produção: contêineres `caiuai-caiuai-1` e `caiuai-banco-1` em `homelab:/home/
 Rodam ao iniciar. Cada uma só acrescenta colunas e tabelas, para a versão anterior continuar funcionando depois de uma reversão. Remova o que ficou sem uso só na publicação seguinte.
 
 ## Acesso à administração
-No homelab, em `/home/hlatki/caiuai`. Mostra a senha e a chave do autenticador uma única vez; repetir o comando troca as duas:
+No homelab, em `/home/hlatki/caiuai`. Mostra a senha uma única vez; repetir o comando troca a senha e encerra as sessões:
 
     docker compose exec caiuai node servidor/criar-admin.js <nome> <admin|moderador>
 

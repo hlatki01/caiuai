@@ -5,7 +5,6 @@ import { execFileSync, spawn } from "node:child_process";
 import { once } from "node:events";
 import { test as base } from "@playwright/test";
 import pg from "pg";
-import { codigoTotp } from "../servidor/admin.js";
 import { apagarBanco, criarBanco } from "../testes/apoio.js";
 
 export { expect } from "@playwright/test";
@@ -69,9 +68,8 @@ export const test = base.extend({
         /** Cria o acesso pelo mesmo comando usado no servidor. */
         async criarAdmin(nome, papel) {
           const saida = execFileSync(process.execPath, ["servidor/criar-admin.js", nome, papel], { cwd: pasta, encoding: "utf8", env: { ...process.env, DATABASE_URL: banco } });
-          return { nome, senha: saida.match(/Senha: (\S+)/)[1], totp: saida.match(/secret=(\w+)/)[1] };
+          return { nome, senha: saida.match(/Senha: (\S+)/)[1] };
         },
-        codigoTotp,
         // A última linha pode estar sendo gravada: só valem as que já terminaram.
         envios: () => (fs.existsSync(envios) ? fs.readFileSync(envios, "utf8").split("\n").slice(0, -1).map(l => JSON.parse(l)) : []),
       };

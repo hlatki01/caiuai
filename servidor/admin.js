@@ -1,4 +1,4 @@
-// Painel administrativo: senha e código do aplicativo autenticador, dois papéis e registro de tudo que é alterado.
+// Painel administrativo: senha gerada pelo servidor, dois papéis e registro de tudo que é alterado.
 import crypto from "node:crypto";
 import { promisify } from "node:util";
 import { processarFila, TITULOS } from "./avisos.js";
@@ -10,7 +10,6 @@ import { gravarCookie, hash, lerCookie } from "./http.js";
 const scrypt = promisify(crypto.scrypt);
 const DURACAO = 8 * 3600;
 const COOKIE = "caiuai-admin";
-const BASE32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 
 /* ------------------------------- Credenciais ------------------------------ */
 
@@ -22,31 +21,15 @@ async function senhaConfere(senha, salva) {
   return crypto.timingSafeEqual(Buffer.from(calculada), Buffer.from(salva));
 }
 
-/** Código de seis dígitos da RFC 6238, com passo de 30 segundos. */
-export function codigoTotp(segredo, passo = Math.floor(Date.now() / 30000)) {
-  const bits = [...segredo].map(c => BASE32.indexOf(c).toString(2).padStart(5, "0")).join("");
-  const chave = Buffer.from(bits.match(/.{8}/g).map(b => parseInt(b, 2)));
-  const contador = Buffer.alloc(8);
-  contador.writeBigUInt64BE(BigInt(passo));
-  const h = crypto.createHmac("sha1", chave).update(contador).digest();
-  const i = h[19] & 15;
-  return String((h.readUInt32BE(i) & 0x7fffffff) % 1_000_000).padStart(6, "0");
-}
-function passoDoCodigo(segredo, codigo, ultimo) {
-  const agora = Math.floor(Date.now() / 30000);
-  return [agora, agora - 1, agora + 1].find(p => p > ultimo && codigoTotp(segredo, p) === codigo) ?? null;
-}
-
-/** Cria a pessoa ou troca a senha e o autenticador dela, encerrando as sessões. Os segredos só aparecem aqui. */
+/** Cria a pessoa ou troca a senha dela, encerrando as sessões. A senha só aparece aqui. */
 export async function criarAdmin(nome, papel) {
   if (!/^[a-z0-9._-]{3,30}$/.test(nome || "") || !["admin", "moderador"].includes(papel)) throw new Error("Use: node servidor/criar-admin.js <nome> <admin|moderador>");
   const senha = crypto.randomBytes(15).toString("base64url");
-  const totp = [...crypto.randomBytes(32)].map(b => BASE32[b & 31]).join("");
-  const { id } = await uma(`insert into admins (nome, senha, totp, papel) values ($1, $2, $3, $4)
-    on conflict (nome) do update set senha = $2, totp = $3, papel = $4, ultimo_passo = 0 returning id`, [nome, await hashDaSenha(senha), totp, papel]);
+  const { id } = await uma(`insert into admins (nome, senha, papel) values ($1, $2, $3)
+    on conflict (nome) do update set senha = $2, papel = $3 returning id`, [nome, await hashDaSenha(senha), papel]);
   await consulta("delete from admin_sessoes where admin_id = $1", [id]);
   await auditar(nome, "credencial_criada", { papel, origem: "terminal" });
-  return { nome, senha, totp };
+  return { nome, senha };
 }
 
 /* --------------------------------- Sessão --------------------------------- */
@@ -59,11 +42,9 @@ export async function entrar(dados, res) {
   const a = await uma("select * from admins where nome = $1", [nome]);
   // Nome inexistente gasta o mesmo tempo, para não revelar quem tem acesso.
   const certa = await senhaConfere(String(dados.senha || "").slice(0, 200), a?.senha ?? (falsa ??= await hashDaSenha(crypto.randomUUID())));
-  const passo = a && certa ? passoDoCodigo(a.totp, String(dados.codigo || "").replace(/\s/g, ""), a.ultimo_passo) : null;
-  const valeu = passo && await uma("update admins set ultimo_passo = $2 where id = $1 and ultimo_passo < $2 returning 1", [a.id, passo]);
-  if (!valeu) {
+  if (!a || !certa) {
     if (a) await auditar(nome, "acesso_negado");
-    return { status: 401, erro: "Nome, senha ou código incorretos." };
+    return { status: 401, erro: "Nome ou senha incorretos." };
   }
   const segredo = crypto.randomBytes(32).toString("hex");
   await consulta("insert into admin_sessoes (hash, admin_id, expira) values ($1, $2, now() + make_interval(secs => $3))", [hash(segredo), a.id, DURACAO]);

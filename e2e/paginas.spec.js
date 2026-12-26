@@ -45,16 +45,17 @@ test("privacidade e termos", async ({ page }) => {
 test("administração: entra, modera e ajusta", async ({ page, servidor }) => {
   // Cinco verificações de acessibilidade seguidas levam mais de 15 s no WebKit, mesmo sem carga.
   test.slow();
-  const { nome, senha, totp } = await servidor.criarAdmin("ana", "admin");
+  const { nome, senha } = await servidor.criarAdmin("ana", "admin");
   await page.goto("/irati/centro");
   await page.request.post(`${servidor.url}/api/comunidade/relato`, { data: { municipio: "Irati", nome: "Centro", tipoLocal: "bairro", servico: "agua", acao: "sem", dispositivo: "abc" } });
   await page.goto("/admin");
+  await expect(page.getByLabel("Senha")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight), "o login cabe na tela, sem rolagem").toBeLessThanOrEqual(0);
   await page.getByLabel("Nome").fill(nome);
-  await page.getByLabel("Senha").fill(senha);
-  await page.getByLabel("Código do autenticador").fill("000000");
+  await page.getByLabel("Senha").fill("errada");
   await page.getByRole("button", { name: "Entrar" }).click();
-  await expect(page.getByText("Nome, senha ou código incorretos.")).toBeVisible();
-  await page.getByLabel("Código do autenticador").fill(await servidor.codigoTotp(totp));
+  await expect(page.getByText("Nome ou senha incorretos.")).toBeVisible();
+  await page.getByLabel("Senha").fill(senha);
   await page.getByRole("button", { name: "Entrar" }).click();
   await expect(page.getByText("Ocorrências abertas")).toBeVisible();
   for (const aba of ["Avisos", "Operadoras", "Configurações", "Registro", "Relatos"]) {

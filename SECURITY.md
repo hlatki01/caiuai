@@ -3,7 +3,7 @@
 - **Segredos:** só no `.env` e em `segredos/`, fora do git e da imagem. O do servidor e o local são independentes. As chaves do Web Push nascem no banco.
 - **Canais:** e-mail e WhatsApp só recebem avisos após confirmação por link de uso único, válido por 30 minutos. O link da conta vale 15 minutos.
 - **Conta:** só leva para outros aparelhos os canais confirmados naquele navegador. Digitar o contato de outra pessoa não dá acesso a ele.
-- **Administração:** senha gerada pelo servidor (scrypt), código do autenticador que não vale duas vezes, sessão de 8 horas, papéis e registro de cada alteração. Contatos aparecem mascarados. Não existe acesso padrão.
+- **Administração:** senha aleatória de 120 bits gerada pelo servidor (scrypt), sem segundo fator, até 10 tentativas de acesso por IP a cada 15 minutos, sessão de 8 horas, papéis e registro de cada alteração. Contatos aparecem mascarados. Não existe acesso padrão.
 - **Pedidos:** limite por IP, checagem de origem nos POST, cookies `HttpOnly` e `Secure`, política de segurança de conteúdo (CSP). A única exceção externa de script é o Cloudflare Web Analytics.
 - **Contêiner:** sem root, somente leitura e sem privilégios extras. O banco não abre porta para fora.
 - **Antispam:** relatos limitados por aparelho e por um hash do IP que muda todo dia e é apagado em 7 dias.

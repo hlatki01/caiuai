@@ -30,11 +30,10 @@ function Entrar({ onEntrar }: { onEntrar: (eu: Eu) => void }) {
     try { onEntrar(await postJson<Eu>("/api/admin/entrar", dados)); } catch (x) { setErro((x as Error).message); } finally { setEnviando(false); }
   }
   return (
-    <form onSubmit={e => void enviar(e)} className="mx-auto mt-10 w-full max-w-sm space-y-4 rounded-xl border border-border bg-card p-6 text-sm font-medium">
+    <form onSubmit={e => void enviar(e)} className="w-full max-w-sm space-y-4 rounded-xl border border-border bg-card p-6 text-sm font-medium">
       <h1 className="text-xl font-semibold">Administração</h1>
       <label className="block">Nome<input name="nome" required autoComplete="username" className={campo} /></label>
       <label className="block">Senha<input name="senha" type="password" required autoComplete="current-password" className={campo} /></label>
-      <label className="block">Código do autenticador<input name="codigo" required inputMode="numeric" pattern="[0-9 ]{6,7}" autoComplete="one-time-code" className={campo} /></label>
       {erro && <p role="alert" className="text-rose-700 dark:text-rose-300">{erro}</p>}
       <Button type="submit" className="h-10 w-full" disabled={enviando}>Entrar</Button>
     </form>
@@ -148,8 +147,8 @@ export default function Admin() {
       setAviso((e as Error).message);
     }
   };
-  if (!pronto) return <p className="p-10 text-center">Carregando…</p>;
-  if (!eu) return <div className="px-4 pb-14"><Entrar onEntrar={aceitar} /></div>;
+  if (!pronto) return <p className="m-auto">Carregando…</p>;
+  if (!eu) return <div className="flex flex-1 items-center justify-center p-4"><Entrar onEntrar={aceitar} /></div>;
   const d = dados?.aba === aba ? dados.dados : null;
   const abas = eu.papel === "admin" ? ABAS : ABAS.filter(([a]) => ["relatos", "operadoras"].includes(a));
   return (

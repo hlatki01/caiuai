@@ -22,7 +22,7 @@
 ## Decisões
 - Sem conta obrigatória, sem serviços pagos, internet só por relatos.
 - PostgreSQL próprio, com a fila de avisos nele. Sem Redis.
-- `/admin` com senha e autenticador no próprio sistema, por falta de preferência entre isso e o Cloudflare Access.
+- `/admin` só com senha: o dono do projeto pediu para retirar o autenticador em 26/12/2026.
 - Água só nos endereços com aviso ativo: a Sanepar recusa a consulta do estado inteiro e não contornamos.
 - Código público em https://github.com/hlatki01/caiuai, com testes a cada envio. A publicação continua manual.
 

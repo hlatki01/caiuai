@@ -6,32 +6,28 @@ test("administração", async t => {
   const s = await subir("t_admin");
   t.after(() => s.fechar());
   const { api, consulta, envios } = s;
-  const { codigoTotp, criarAdmin } = await import("../servidor/admin.js");
-  const passo = () => Math.floor(Date.now() / 30000);
-
-  await t.test("código do autenticador segue a RFC 6238", () => {
-    const segredo = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ";
-    assert.equal(codigoTotp(segredo, 1), "287082");
-    assert.equal(codigoTotp(segredo, Math.floor(1111111109 / 30)), "081804");
-  });
+  const { criarAdmin } = await import("../servidor/admin.js");
 
   const chefe = await criarAdmin("ana", "admin");
   const moderador = await criarAdmin("beto", "moderador");
-  const entrar = async (c, codigo = codigoTotp(c.totp)) => {
-    const r = await s.http(`${s.base}/api/admin/entrar`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ nome: c.nome, senha: c.senha, codigo }) });
+  const entrar = async c => {
+    const r = await s.http(`${s.base}/api/admin/entrar`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ nome: c.nome, senha: c.senha }) });
     return { status: r.status, cookie: r.headers.getSetCookie()[0]?.split(";")[0] ?? "", completo: r.headers.getSetCookie()[0] ?? "" };
   };
   let ana, beto;
 
-  await t.test("exige senha e código certos, e o código não vale duas vezes", async () => {
+  await t.test("exige a senha certa, e trocar a senha encerra a anterior e a sessão", async () => {
     assert.equal((await entrar({ ...chefe, senha: "errada" })).status, 401);
-    assert.equal((await entrar(chefe, "000000")).status, 401);
     assert.equal((await entrar({ ...chefe, nome: "ninguem" })).status, 401);
-    const codigo = codigoTotp(chefe.totp, passo());
-    const r = await entrar(chefe, codigo);
+    const antiga = await criarAdmin("ana", "admin");
+    const sessao = (await entrar(antiga)).cookie;
+    assert.equal((await api("admin/eu", undefined, sessao)).status, 200);
+    Object.assign(chefe, await criarAdmin("ana", "admin"));
+    assert.equal((await api("admin/eu", undefined, sessao)).status, 401);
+    assert.equal((await entrar(antiga)).status, 401);
+    const r = await entrar(chefe);
     assert.equal(r.status, 200);
     assert.match(r.completo, /HttpOnly; SameSite=Strict; Secure/);
-    assert.equal((await entrar(chefe, codigo)).status, 401);
     ana = r.cookie;
     beto = (await entrar(moderador)).cookie;
     const guardado = JSON.stringify(await consulta("select * from admins")) + JSON.stringify(await consulta("select * from admin_sessoes"));
