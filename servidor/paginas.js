@@ -122,7 +122,7 @@ const base = memorizar(Infinity, async () => {
   const pacotes = JSON.parse(await lerDist("pacotes.json"));
   const adiantados = {
     "/": ['<link rel="preload" as="image" href="/malha.svg" />'],
-    "/mapa": ['<link rel="preconnect" href="https://tile.openstreetmap.org" />', ...adiantar(pacotes, "src/paginas/MapaEstado.tsx")],
+    "/mapa": adiantar(pacotes, "src/paginas/MapaEstado.tsx"),
     "/ranking": adiantar(pacotes, "src/paginas/Ranking.tsx"),
   };
   const [, script] = /<script>([\s\S]*?)<\/script>/.exec(html);

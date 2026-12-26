@@ -10,7 +10,6 @@
 - Política de privacidade, termos, download e exclusão dos dados.
 - Ocorrência que some da lista da Copel e volta em seguida não encerra mais, para não gerar aviso falso de normalização.
 - Notificação: recusa passageira do Google logo após ativar não apaga mais a assinatura.
-- O mapa do estado abre mais rápido no celular.
 - Conferência automática de acessibilidade, medição de desempenho e teste de carga local.
 
 ## Etapas 4 a 8 (26/12/2026)

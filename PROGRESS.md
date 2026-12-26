@@ -6,8 +6,8 @@
 ## Testes executados em 26/12/2026
 - Servidor 61/61. Navegador 120/120 em Chromium, Firefox, WebKit, tablet e celular escuro. Typecheck, build e auditoria sem vulnerabilidades.
 - Acessibilidade: nenhuma violação WCAG 2.2 A ou AA apontada pelo axe nas telas principais.
-- Lighthouse no celular, em produção: cidade 96, início 92, ranking 92, mapa 90 (medianas; cidade medida uma vez). Acessibilidade 100. SEO 100 no local e 92 em produção, porque o Lighthouse não reconhece a linha `Content-Signal` que o Cloudflare põe no `robots.txt`.
-- Web Push real, com a página aberta e fechada: Chrome no Windows (serviço do Google), Firefox no Windows (serviço da Mozilla, 5 rodadas em 5) e Chrome em Android 14 emulado (9 rodadas em 10). A rodada que falhou no Android não mostrou o erro, e o emulador caiu sozinho em outras duas ocasiões.
+- Lighthouse no celular, em produção: cidade 96, início 92, ranking 92, mapa 79 (medianas; cidade medida uma vez). O mapa tinha 90 sem o fundo do OpenStreetMap no celular; o fundo cinza foi escolha do dono do projeto. Acessibilidade 100. SEO 100 no local e 92 em produção, porque o Lighthouse não reconhece a linha `Content-Signal` que o Cloudflare põe no `robots.txt`.
+- Web Push real, com a página aberta e fechada: Chrome no Windows (serviço do Google), Firefox no Windows (serviço da Mozilla, 5 rodadas em 5) e Chrome em Android 14 emulado (11 rodadas completas). As outras tentativas no Android pararam antes do CaiuAI: o emulador congela ou fecha sozinho depois de poucas rodadas.
 - Reversão no homelab: voltou à versão anterior e publicou de novo, com inscrições e relatos intactos. Nas duas trocas, 5 de 129 consultas falharam.
 - Carga local, com o volume do estado e 40 conexões: 1.589 pedidos por segundo, 95% em até 79 ms, nenhuma falha.
 - Cópia do Azure restaurada e idêntica à produção.
@@ -16,7 +16,6 @@
 - Web Push em celular físico e no Safari (exige aparelho da Apple), e leitores de tela com pessoas.
 
 ## Pendências do dono do projeto
-- Criar o acesso ao `/admin` (`DEPLOY.md`).
 - Revisão jurídica da privacidade e dos termos, com um contato privado para pedidos da LGPD.
 
 ## Decisões
