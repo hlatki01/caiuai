@@ -4,16 +4,16 @@
 **Próximo passo:** as pendências abaixo, que dependem do dono do projeto, e acompanhar o histórico: o ranking de 7 dias aparece a partir de 02/01/2027.
 
 ## Testes executados em 26/12/2026
-- Servidor 60/60. Navegador 115/115 em Chromium, Firefox, WebKit, tablet e celular escuro. Typecheck, build e auditoria sem vulnerabilidades.
+- Servidor 61/61. Navegador 115/115 em Chromium, Firefox, WebKit, tablet e celular escuro. Typecheck, build e auditoria sem vulnerabilidades.
 - Acessibilidade: nenhuma violação WCAG 2.2 A ou AA apontada pelo axe nas telas principais.
-- Lighthouse no celular, em produção: cidade 96, início 92, ranking 92, mapa 86. Neste PC, sem a rede: mapa 94. Acessibilidade 100. SEO 100 no local e 92 em produção, porque o Lighthouse não reconhece a linha `Content-Signal` que o Cloudflare põe no `robots.txt`.
-- Web Push real, pelo serviço do Google, em Chrome no Windows: 12 entregas em 12, metade delas com a página do CaiuAI fechada.
+- Lighthouse no celular, em produção: cidade 96, início 92, ranking 92, mapa 90 (medianas; cidade medida uma vez). Acessibilidade 100. SEO 100 no local e 92 em produção, porque o Lighthouse não reconhece a linha `Content-Signal` que o Cloudflare põe no `robots.txt`.
+- Web Push real, com a página aberta e fechada: Chrome no Windows (serviço do Google), Firefox no Windows (serviço da Mozilla, 5 rodadas em 5) e Chrome em Android 14 emulado (9 rodadas em 10). A rodada que falhou no Android não mostrou o erro, e o emulador caiu sozinho em outras duas ocasiões.
 - Reversão no homelab: voltou à versão anterior e publicou de novo, com inscrições e relatos intactos. Nas duas trocas, 5 de 129 consultas falharam.
 - Carga local, com o volume do estado e 40 conexões: 1.589 pedidos por segundo, 95% em até 79 ms, nenhuma falha.
 - Cópia do Azure restaurada e idêntica à produção.
 
 ## Não testado
-- Web Push em celular físico, no Firefox e no Safari, e leitores de tela com pessoas.
+- Web Push em celular físico e no Safari (exige aparelho da Apple), e leitores de tela com pessoas.
 
 ## Pendências do dono do projeto
 - Criar o acesso ao `/admin` (`DEPLOY.md`).
