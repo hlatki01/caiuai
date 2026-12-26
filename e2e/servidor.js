@@ -72,7 +72,8 @@ export const test = base.extend({
           return { nome, senha: saida.match(/Senha: (\S+)/)[1], totp: saida.match(/secret=(\w+)/)[1] };
         },
         codigoTotp,
-        envios: () => (fs.existsSync(envios) ? fs.readFileSync(envios, "utf8").trim().split("\n").map(l => JSON.parse(l)) : []),
+        // A última linha pode estar sendo gravada: só valem as que já terminaram.
+        envios: () => (fs.existsSync(envios) ? fs.readFileSync(envios, "utf8").split("\n").slice(0, -1).map(l => JSON.parse(l)) : []),
       };
       await servidor.esperarLeituras(1);
       await use(servidor);
