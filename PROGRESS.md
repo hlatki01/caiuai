@@ -1,6 +1,7 @@
 # Progresso
 
-**Etapa atual:** 1, base segura. Implementada e validada; publicação em andamento.
+**Etapa atual:** 1, base segura. Concluída e publicada.
+**Última publicação:** 26/12/2026, `producao-2026-12-26-1-g1e75eb2`, com 4 inscrições antes e depois e um único erro 502 durante a troca.
 **Próximo passo:** etapa 2, PostgreSQL.
 
 ## Concluído
