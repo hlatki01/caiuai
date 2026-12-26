@@ -1,0 +1,24 @@
+# Progresso
+
+**Etapa atual:** 1, base segura. Implementada e validada; publicação em andamento.
+**Próximo passo:** etapa 2, PostgreSQL.
+
+## Concluído
+- Git, documentos, homologação, testes de navegador e script de publicação com reversão.
+
+## Testes executados em 26/12/2026
+- Servidor 14/14, navegador 50/50, typecheck, build e auditoria sem vulnerabilidades.
+- Ensaio da publicação no Docker local: versão boa entra; quebrada volta sozinha; corrompida e a que não compila não entram; reversão manual funciona; dados e `.env` intactos.
+
+## Decisões
+- Sem conta obrigatória, sem serviços pagos, internet começa por relatos.
+- PostgreSQL próprio, com a fila de avisos nele. Sem Redis.
+- Toda publicação pede o OK do dono do projeto.
+
+## Aguardando decisão
+- GitHub privado com CI, ou só git local (em uso por enquanto).
+- Destino das cópias fora do homelab (etapa 2).
+- `/admin` por Cloudflare Access ou senha com TOTP (etapa 9).
+
+## Problemas encontrados
+- A primeira versão da reversão automática não disparava. O ensaio revelou e foi corrigida.
