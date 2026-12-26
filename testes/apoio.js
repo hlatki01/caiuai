@@ -4,6 +4,9 @@ import os from "node:os";
 import path from "node:path";
 import { once } from "node:events";
 import pg from "pg";
+import { cocel, quadrado, sanepar } from "../homologacao/sanepar.js";
+
+export { quadrado };
 
 const RAIZ = path.resolve(import.meta.dirname, "..");
 export const SERVIDOR_BANCO = process.env.BANCO_TESTE || "postgres://postgres:teste@127.0.0.1:5439";
@@ -25,7 +28,7 @@ export async function apagarBanco(nome) {
 
 /**
  * Sobe o servidor no mesmo processo, sem as tarefas periódicas: cada teste chama os ciclos quando quer.
- * `fontes.copel` e `fontes.sanepar` são o que as fontes respondem; "fora" simula indisponibilidade.
+ * `fontes.copel`, `fontes.cocel` e `fontes.sanepar` são o que as fontes respondem; "fora" simula indisponibilidade.
  */
 export async function subir(nome, arquivos = {}) {
   const pasta = fs.mkdtempSync(path.join(os.tmpdir(), "caiuai-"));
@@ -38,7 +41,7 @@ export async function subir(nome, arquivos = {}) {
     EVOLUTION_API_KEY: "teste", EVOLUTION_INSTANCE: "teste" });
 
   const real = globalThis.fetch;
-  const fontes = { copel: [], sanepar: [] };
+  const fontes = { copel: [], cocel: [], sanepar: [] };
   const envios = [];
   const falhar = new Set();
   const resposta = (dados, monta) => (dados === "fora" ? new Response("", { status: 503 }) : Response.json(monta(dados)));
@@ -46,7 +49,8 @@ export async function subir(nome, arquivos = {}) {
     const { hostname } = new URL(url);
     if (hostname === "127.0.0.1") return real(url, opcoes);
     if (hostname === "cdn.copel.com") return resposta(fontes.copel, ocorrencias => ({ ocorrencias }));
-    if (hostname === "server.sanepar.com.br") return resposta(fontes.sanepar, l => ({ features: l.map(attributes => ({ attributes })) }));
+    if (hostname === "server.sanepar.com.br") return resposta(fontes.sanepar, l => sanepar(url, l));
+    if (hostname === "apienergyview.useallcloud.com.br") return resposta(fontes.cocel, cocel);
     if (hostname === "geocode.arcgis.com" || hostname === "viacep.com.br") return Response.json({ suggestions: fontes.ruas ?? [], candidates: [] });
     const canal = hostname === "api.resend.com" ? "email" : hostname === "evolution.invalid" ? "whatsapp" : hostname === "fcm.googleapis.com" ? "push" : null;
     if (!canal) throw new Error(`Acesso externo no teste: ${hostname}`);

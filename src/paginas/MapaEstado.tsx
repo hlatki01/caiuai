@@ -193,6 +193,10 @@ export default function MapaEstado() {
   const pontos = useMemo(() => (dados ? montar(dados) : []).filter(p => (servico === "todos" || p.servico === servico) &&
     (tipo === "todas" || (tipo === "relato" ? p.origem !== "oficial" : p.origem === "oficial" && p.programada === (tipo === "programada")))), [dados, servico, tipo]);
 
+  const cidadesSemEnergia = dados?.semEnergia;
+  const chaveSemEnergia = cidadesSemEnergia?.map(c => slugDe(c.municipio)).join() ?? "";
+  const semEnergia = useMemo(() => new Set(chaveSemEnergia.split(",")), [chaveSemEnergia]);
+
   /** Energia soma consumidores do que já começou; os outros contam ocorrências e relatos. */
   const cidades = useMemo(() => {
     const soma = new Map<string, Cidade>();
@@ -220,13 +224,13 @@ export default function MapaEstado() {
   useEffect(() => {
     const m = mapa.current;
     if (!m || !malha) return;
-    const camada = L.geoJSON(malha, { interactive: false, style: { color: "#475569", weight: 0.7, opacity: 0.6, fill: false } });
+    const camada = L.geoJSON(malha, { interactive: false, style: f => ({ color: "#475569", weight: 0.7, opacity: 0.6, fill: semEnergia.has(slugDe(f!.properties.nome)), fillOpacity: 0.3 }) });
     // O contorno é simplificado e, de perto, não bate com as ruas.
     const mostrar = () => { if (m.getZoom() < ZOOM_PONTOS) camada.addTo(m); else camada.remove(); };
     mostrar();
     m.on("zoomend", mostrar);
     return () => { m.off("zoomend", mostrar); camada.remove(); };
-  }, [malha]);
+  }, [malha, semEnergia]);
 
   useEffect(() => {
     const m = mapa.current;
@@ -288,7 +292,7 @@ export default function MapaEstado() {
         <p className="text-xs font-semibold uppercase tracking-widest text-blue-600 dark:text-blue-300">Todo o estado</p>
         <h1 className="mt-1 text-2xl font-semibold">Mapa do Paraná</h1>
         <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
-          A energia cobre todo o estado. A água aparece só nos endereços acompanhados pelo CaiuAI{dados ? ` (hoje, ${fmtNumero(dados.agua.enderecos)})` : ""}, porque a Sanepar responde por endereço: região sem marca de água não quer dizer abastecimento normal.
+          Energia da Copel e, em Campo Largo, da Cocel. Água da Sanepar{dados ? `, com ${dados.agua.cidades} de ${dados.agua.total} cidades lidas na última hora` : ""}: cerca de 55 cidades têm serviço próprio de água, e delas não temos dados.
         </p>
       </div>
       <div ref={moldura} className={cn("flex flex-col bg-card", tela && "fixed inset-0 z-[60]")}>
@@ -307,6 +311,7 @@ export default function MapaEstado() {
         <div className="my-4 flex flex-wrap items-center gap-x-5 gap-y-2 px-5 text-xs font-medium sm:px-10">
           <strong>Registros por grupo</strong>
           {[...FAIXAS].reverse().map(f => <span key={f.cor} className="flex items-center gap-1.5"><i className="size-3 rounded-full" style={{ background: f.cor }} />{f.texto}</span>)}
+          <span className="flex items-center gap-1.5"><i className="size-3 border border-slate-600 bg-slate-600/30" />Energia sem dados</span>
           <span className="text-muted-foreground">De perto, cada marca é um bairro: E de energia, A de água, I de internet. Quadrada, relato de moradores.</span>
         </div>
       </div>
@@ -316,6 +321,7 @@ export default function MapaEstado() {
         {!dados ? !erro && <p>Carregando interrupções…</p> : <>
           {!dados.energia.ok ? <p className="font-medium">A Copel ainda não respondeu: a energia está sem dados, e não normal.</p>
             : <p className="text-muted-foreground">{dados.energia.atual ? "Copel lida" : "Copel desatualizada, última leitura"} às {fmtHoraCurta(dados.energia.atualizadoEm)}. {contar(pontos.length, "registro", "registros")} com estes filtros.</p>}
+          {!!cidadesSemEnergia?.length && <p className="mt-1 text-muted-foreground">Energia sem dados onde a maioria é de outra empresa: {cidadesSemEnergia.map(c => `${c.municipio} (${c.empresa})`).join(", ")}.</p>}
         </>}
       </div>
 

@@ -70,6 +70,7 @@ export default function Ranking() {
           <li>Lemos a lista pública de interrupções da Copel a cada 2 minutos e guardamos o início e o fim de cada uma.</li>
           <li>Multiplicamos a duração dentro do período pelo maior número de consumidores informado, somamos por município e dividimos por mil habitantes do Censo 2022 do IBGE.</li>
           <li>Usar o maior número de consumidores tende a aumentar o resultado, porque parte deles volta antes do fim.</li>
+          <li>Ficam de fora sete cidades em que a maioria não é cliente da Copel: Campo Largo, Guarapuava, Rio Negro, Coronel Vivida, Jacarezinho, Ribeirão Claro e Barra do Jacaré.</li>
           <li>Interrupções programadas entram na conta e aparecem também em coluna própria.</li>
           <li>Só publicamos com pelo menos 7 dias de leitura e 80% do período acompanhado.</li>
           <li>Este não é um indicador oficial de continuidade, como o DEC e o FEC da Aneel, e não deve ser comparado com eles.</li>

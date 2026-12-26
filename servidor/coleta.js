@@ -1,7 +1,10 @@
 // Compara cada leitura das fontes com o que está aberto no banco e guarda o histórico.
-import { acharMunicipio, bairroAproximado } from "./enderecos.js";
-import { consulta, transacao, uma } from "./banco.js";
-import { lerCopel, lerSanepar } from "./fontes.js";
+import { setTimeout as esperar } from "node:timers/promises";
+import { consulta, transacao } from "./banco.js";
+import { daCocel, distribuidora, empresaDa } from "./distribuidoras.js";
+import { acharMunicipio, bairroAproximado, MUNICIPIOS } from "./enderecos.js";
+import { lerCocel, lerCopel, lerSanepar } from "./fontes.js";
+import { caixaDe, centroDe, naArea, recortar } from "./malha.js";
 import { compacto, distanciaMetros, inteiroDoAmbiente, registrar } from "./util.js";
 
 const MIN = 60_000;
@@ -17,9 +20,6 @@ const RAIO_METROS = 600;
 const prazoDeAusencia = () => inteiroDoAmbiente("PRAZO_AUSENCIA_MS", 15 * MIN, 0);
 /** Se ainda assim ela voltar neste prazo, é a mesma ocorrência, e não uma nova. */
 const REABERTURA = "2 hours";
-
-/** Identifica um endereço para a Sanepar pelo ponto consultado: "Minha localização" não é um só lugar. */
-export const escopoDoLocal = pontos => pontos.map(p => p.map(n => n.toFixed(4)).join(",")).sort().join(";");
 
 /* ---------------------------- Estado das fontes --------------------------- */
 
@@ -50,15 +50,17 @@ const tempo = v => (v ? new Date(v).getTime() : null);
 const iso = v => (v ? new Date(v).toISOString() : null);
 const chaveDe = o => `${o.codigo}|${o.municipio}|${o.bairro}`;
 
+const emJson = v => (v ? JSON.stringify(v) : null);
+
 async function abrir(q, servico, item, agora) {
   const [linha] = await q(`
     insert into ocorrencias (servico, codigo, municipio, bairro, pontos, consumidores, consumidores_max, inicio, previsao,
-      equipe, programada, situacao, motivo, vista_em, vista_ultima)
-    values ($1, $2, $3, $4, $5, $6, $6, $7, $8, $9, $10, $11, $12, $13, $13)
+      equipe, programada, situacao, motivo, vista_em, vista_ultima, area)
+    values ($1, $2, $3, $4, $5, $6, $6, $7, $8, $9, $10, $11, $12, $13, $13, $14)
     on conflict (servico, codigo, municipio, bairro) where fim is null do update set vista_ultima = $13, ausente_desde = null
     returning id, (xmax = 0) as nova`,
   [servico, item.codigo, item.municipio, item.bairro, JSON.stringify(item.pontos ?? []), item.consumidores ?? null,
-    item.inicio ?? agora, item.previsao, item.equipe ?? null, !!item.programada, item.situacao, item.motivo, agora]);
+    item.inicio ?? agora, item.previsao, item.equipe ?? null, !!item.programada, item.situacao, item.motivo, agora, emJson(item.area)]);
   if (linha.nova) {
     await q("insert into ocorrencia_eventos (ocorrencia_id, em, tipo, para) values ($1, $2, 'registrada', $3)",
       [linha.id, agora, item.previsao]);
@@ -76,15 +78,14 @@ async function atualizar(q, aberta, item, agora) {
   if (diferenca >= 10 && diferenca >= (aberta.consumidores ?? 0) * 0.2) {
     mudancas.push(["consumidores", aberta.consumidores, item.consumidores]);
   }
-  if (!mudancas.length && !diferenca) return false;
-  await q(`update ocorrencias set previsao = $2, equipe = $3, situacao = $4, consumidores = $5, pontos = $6,
+  if (!mudancas.length && !diferenca && emJson(aberta.area) === emJson(item.area)) return;
+  await q(`update ocorrencias set previsao = $2, equipe = $3, situacao = $4, consumidores = $5, pontos = $6, area = $7,
     consumidores_max = greatest(consumidores_max, $5) where id = $1`,
-  [aberta.id, item.previsao, item.equipe ?? null, item.situacao, item.consumidores ?? null, JSON.stringify(item.pontos ?? [])]);
+  [aberta.id, item.previsao, item.equipe ?? null, item.situacao, item.consumidores ?? null, JSON.stringify(item.pontos ?? []), emJson(item.area)]);
   for (const [tipo, de, para] of mudancas) {
     await q("insert into ocorrencia_eventos (ocorrencia_id, em, tipo, de, para) values ($1, $2, $3, $4, $5)",
       [aberta.id, agora, tipo, de ?? null, para ?? null]);
   }
-  return true;
 }
 
 /** Encerra as ocorrências. Se houve lacuna antes da ausência, a duração não é confiável. */
@@ -101,32 +102,42 @@ async function encerrar(q, ids, intervalo, impreciso = false) {
 
 /* --------------------------------- Energia -------------------------------- */
 
-let energia = { em: null, lista: [] };
+const FONTES_ENERGIA = { copel: { ler: lerCopel, escopo: "PR" }, cocel: { ler: lerCocel, escopo: "Campo Largo" } };
+let energia = { em: {}, lista: [] };
 
 async function carregarEnergia() {
   const lista = await consulta("select * from ocorrencias where servico = 'energia' and fim is null");
-  const fonte = await uma("select ultima_ok from fontes where fonte = 'copel'");
-  energia = { em: fonte?.ultima_ok ?? null, lista };
+  const fontes = await consulta("select fonte, ultima_ok from fontes");
+  energia = { em: Object.fromEntries(fontes.map(f => [f.fonte, f.ultima_ok])), lista };
 }
 
+/** Lê as duas empresas. Vale a resposta da Copel: sem ela, a rodada não autoriza conclusão nem aviso. */
 export async function coletarEnergia() {
+  const [copel] = await Promise.all(Object.keys(FONTES_ENERGIA).map(coletarEmpresa));
+  await carregarEnergia();
+  return copel;
+}
+
+async function coletarEmpresa(fonte) {
+  const { ler, escopo } = FONTES_ENERGIA[fonte];
+  const daFonte = o => daCocel(o) === (fonte === "cocel");
   const inicio = Date.now();
   let itens;
   try {
-    itens = await lerCopel();
+    itens = await ler();
     // Um painel que zera de uma vez é falha da fonte, não normalização do estado inteiro.
-    if (!itens.length && energia.lista.length >= 20 && Date.now() - tempo(energia.em) < 60 * MIN) {
-      throw new Error("Lista vazia inesperada da Copel");
+    if (!itens.length && energia.lista.filter(daFonte).length >= 20 && Date.now() - tempo(energia.em[fonte]) < 60 * MIN) {
+      throw new Error("Lista vazia inesperada");
     }
   } catch (erro) {
-    await anotarLeitura("copel", inicio, erro);
-    registrar("aviso", "leitura_falhou", { fonte: "copel", erro: erro.message });
+    await anotarLeitura(fonte, inicio, erro);
+    registrar("aviso", "leitura_falhou", { fonte, erro: erro.message });
     return false;
   }
   const agora = new Date();
   await transacao(async q => {
     const abertas = new Map((await q("select * from ocorrencias where servico = 'energia' and fim is null for update"))
-      .map(o => [chaveDe(o), o]));
+      .filter(daFonte).map(o => [chaveDe(o), o]));
     const encerradas = new Map((await q("select * from ocorrencias where servico = 'energia' and fim > $1::timestamptz - $2::interval order by fim", [agora, REABERTURA]))
       .map(o => [chaveDe(o), o]));
     const vistas = [];
@@ -150,10 +161,9 @@ export async function coletarEnergia() {
     await encerrar(q, ausentes.filter(o => o.ausente_desde && agora - o.ausente_desde >= prazoDeAusencia()).map(o => o.id), INTERVALO_ENERGIA);
     await q("update ocorrencias set ausente_desde = $2 where id = any($1) and fim is null",
       [ausentes.filter(o => !o.ausente_desde).map(o => o.id), agora]);
-    await anotarCobertura(q, "copel", "PR", agora, INTERVALO_ENERGIA);
+    await anotarCobertura(q, fonte, escopo, agora, INTERVALO_ENERGIA);
   });
-  await anotarLeitura("copel", inicio, null);
-  await carregarEnergia();
+  await anotarLeitura(fonte, inicio, null);
   return true;
 }
 
@@ -174,129 +184,161 @@ export function atinge(o, municipio, pontos, bairro) {
 export const energiaAberta = () => energia.lista;
 /** O que a Copel lista agora. É o que as telas mostram. */
 export const energiaListada = () => energia.lista.filter(o => !o.ausente_desde);
-export const energiaAtualizadaEm = () => energia.em;
-export const energiaAtual = () => !!energia.em && Date.now() - tempo(energia.em) <= VALIDADE_ENERGIA;
+/** Estado da leitura. Com o município, vale a empresa que atende a maior parte dele. */
+export function leituraDaEnergia(municipio = null) {
+  const empresa = distribuidora(municipio);
+  const em = energia.em[empresa?.lida ? "cocel" : "copel"] ?? null;
+  return { ok: !!em, atual: !!em && Date.now() - tempo(em) <= VALIDADE_ENERGIA, atualizadoEm: iso(em), empresa };
+}
+/** Bairro para cruzar com a lista. Nessas cidades a nossa base só tem os bairros da Copel, e o mais próximo enganaria. */
+export const bairroDaEnergia = (municipio, pontos, informado) =>
+  informado || (distribuidora(municipio.nome) ? null : bairroAproximado(municipio, pontos));
 
-function montarEnergia(municipio, pontos, bairro) {
-  const atualizadoEm = iso(energia.em);
-  if (!energia.em) {
-    return { ok: false, erro: "Não foi possível consultar a Copel agora. Tente novamente em instantes.", atualizadoEm,
+function montarEnergia(municipio, pontos, informado) {
+  const bairro = bairroDaEnergia(municipio, pontos, informado);
+  const { ok, atual, atualizadoEm, empresa } = leituraDaEnergia(municipio.nome);
+  const fonte = empresa?.lida ? empresa.nome : "Copel";
+  if (!ok) {
+    return { ok, erro: `Não foi possível consultar a ${fonte} agora. Tente novamente em instantes.`, atualizadoEm, empresa,
       bairroAproximado: bairro, interrupcoes: [] };
   }
   const interrupcoes = energiaListada().filter(o => o.municipio === municipio.nome).map(o => {
     const metros = distanciaDaOcorrencia(o, pontos);
     const noBairro = !!bairro && compacto(o.bairro) === compacto(bairro);
     return {
-      id: o.id, bairro: o.bairro, consumidores: o.consumidores ?? 0, inicio: iso(o.inicio), previsao: iso(o.previsao),
+      id: o.id, empresa: empresaDa(o), bairro: o.bairro, consumidores: o.consumidores ?? 0, inicio: iso(o.inicio), previsao: iso(o.previsao),
       statusEquipe: o.equipe, programada: o.programada, distancia: Number.isFinite(metros) ? Math.round(metros) : null,
       noBairro, afeta: noBairro || metros <= RAIO_METROS,
     };
   }).sort((a, b) => Number(b.afeta) - Number(a.afeta) || (a.distancia ?? 1e9) - (b.distancia ?? 1e9));
-  return { ok: true, erro: energiaAtual() ? null : "Não foi possível atualizar os dados da Copel agora. Mostrando a última leitura.",
-    atualizadoEm, bairroAproximado: bairro, interrupcoes };
+  return { ok, erro: atual ? null : `Não foi possível atualizar os dados da ${fonte} agora. Mostrando a última leitura.`,
+    atualizadoEm, empresa, bairroAproximado: bairro, interrupcoes };
 }
 
 /* ---------------------------------- Água ---------------------------------- */
 
+/** Tempo para ler todas as cidades uma vez. As que têm aviso ativo ou parada aberta são lidas em todo ciclo. */
+const VOLTA_AGUA = 30 * MIN;
+const POR_CICLO = Math.ceil(MUNICIPIOS.length * Math.min(1, INTERVALO_AGUA / VOLTA_AGUA));
+/** Menor que o ciclo: a mesma resposta comparada duas vezes encerraria uma parada na primeira ausência. */
+const CACHE_AGUA = Math.min(5 * MIN, INTERVALO_AGUA / 2);
+/** Se a Sanepar recusar, o rodízio para por este tempo e só as cidades com aviso ou parada seguem. */
+const PAUSA_RECUSA = 60 * MIN;
+const FALHAS_SEGUIDAS = 5;
+
 const cacheAgua = new Map();
-/** Consulta a Sanepar uma vez por endereço a cada dois minutos, mesmo com pedidos simultâneos. */
-function aguaDoLocal(pontos) {
-  const chave = escopoDoLocal(pontos);
-  const salvo = cacheAgua.get(chave);
-  if (salvo && Date.now() - salvo.em < Math.min(2 * MIN, INTERVALO_AGUA)) return salvo.leitura;
-  const leitura = lerSanepar(pontos).then(paradas => ({ paradas, em: new Date().toISOString() }));
-  cacheAgua.set(chave, { em: Date.now(), leitura });
-  leitura.catch(() => cacheAgua.delete(chave));
-  if (cacheAgua.size > 2000) cacheAgua.delete(cacheAgua.keys().next().value);
+/** Última leitura boa de cada cidade. */
+const aguaLida = new Map();
+let recusadaEm = 0;
+
+/** Lê a cidade inteira e guarda no histórico. Pedidos simultâneos dividem a mesma leitura. */
+function aguaDaCidade(m) {
+  const salvo = cacheAgua.get(m.nome);
+  if (salvo && Date.now() - salvo.em < CACHE_AGUA) return salvo.leitura;
+  const leitura = lerSanepar(caixaDe(m.nome)).then(async paradas => {
+    const em = new Date();
+    // Falha ao gravar não pode esconder a resposta de quem está consultando.
+    const guardada = await guardarAgua(m, paradas, em).then(() => true, erro => {
+      registrar("erro", "agua_nao_guardada", { municipio: m.nome, erro: erro.message });
+      return false;
+    });
+    return { paradas, em: em.toISOString(), guardada };
+  });
+  cacheAgua.set(m.nome, { em: Date.now(), leitura });
+  leitura.catch(() => { if (cacheAgua.get(m.nome)?.leitura === leitura) cacheAgua.delete(m.nome); });
   return leitura;
 }
 
-async function compararAgua(local, paradas, agora) {
-  await transacao(async q => {
-    const ligadas = new Map((await q(`
-      select o.*, l.ausente_desde as local_ausente from ocorrencia_locais l join ocorrencias o on o.id = l.ocorrencia_id
-      where l.escopo = $1 and l.fim is null for update`, [local.escopo])).map(o => [o.codigo, o]));
-    for (const p of paradas) {
-      const item = { codigo: p.codigo, municipio: local.municipio, bairro: local.bairro, inicio: p.inicio,
-        previsao: p.normalizacao || p.fim, programada: p.situacao === 1, situacao: p.situacao, motivo: p.motivo };
-      const aberta = ligadas.get(p.codigo);
-      ligadas.delete(p.codigo);
-      const id = aberta?.id ?? await abrir(q, "agua", item, agora);
-      const atual = aberta ?? (await q("select * from ocorrencias where id = $1", [id]))[0];
-      await atualizar(q, atual, item, agora);
-      await q("update ocorrencias set vista_ultima = $2, ausente_desde = null where id = $1", [id, agora]);
-      await q(`insert into ocorrencia_locais (ocorrencia_id, escopo) values ($1, $2)
-        on conflict (ocorrencia_id, escopo) do update set ausente_desde = null, fim = null`, [id, local.escopo]);
-    }
-    for (const o of ligadas.values()) {
-      if (!o.local_ausente) {
-        await q("update ocorrencia_locais set ausente_desde = $3 where ocorrencia_id = $1 and escopo = $2", [o.id, local.escopo, agora]);
-        await q("update ocorrencias set ausente_desde = $2 where id = $1 and ausente_desde is null", [o.id, agora]);
-        continue;
-      }
-      await q("update ocorrencia_locais set fim = ausente_desde where ocorrencia_id = $1 and escopo = $2", [o.id, local.escopo]);
-      const [outro] = await q("select 1 from ocorrencia_locais where ocorrencia_id = $1 and fim is null limit 1", [o.id]);
-      if (!outro) await encerrar(q, [o.id], INTERVALO_AGUA);
-    }
-    await anotarCobertura(q, "sanepar", local.escopo, agora, INTERVALO_AGUA);
+/** Bairros de uma área: os que têm o centro dentro de cada polígono ou, se nenhum tem, o mais próximo dele. */
+function bairrosDaArea(m, area) {
+  return area.flatMap(poligono => {
+    const dentro = m.bairros.filter(b => naArea(b.lat, b.lon, [poligono])).map(b => b.bairro);
+    return dentro.length ? dentro : [bairroAproximado(m, [centroDe(poligono)]) ?? "Bairro não informado"];
   });
 }
 
-/** Endereços com aviso ativo: são eles que a coleta de água acompanha. */
-export async function locaisAcompanhados() {
-  const linhas = await consulta("select distinct municipio, bairro, pontos from inscricoes where confirmado and ativo");
-  const locais = new Map();
-  for (const l of linhas) {
-    const escopo = escopoDoLocal(l.pontos);
-    if (!locais.has(escopo)) {
-      locais.set(escopo, { escopo, municipio: l.municipio, pontos: l.pontos,
-        bairro: l.bairro || bairroAproximado(acharMunicipio(l.municipio), l.pontos) || "Bairro não informado" });
+/** Diz se a parada atinge o endereço. O nome do bairro só conta para quem consulta o bairro inteiro. */
+export const atingeAgua = (o, pontos, bairro = null) => naAreaDe(o, pontos) ||
+  (!!bairro && bairrosDaArea(acharMunicipio(o.municipio), o.area ?? []).some(b => compacto(b) === compacto(bairro)));
+const naAreaDe = (o, pontos) => pontos.some(([lat, lon]) => naArea(lat, lon, o.area ?? []));
+
+async function guardarAgua(m, paradas, agora) {
+  await transacao(async q => {
+    const abertas = new Map((await q("select * from ocorrencias where servico = 'agua' and municipio = $1 and fim is null for update", [m.nome]))
+      .map(o => [o.codigo, o]));
+    const vistas = [];
+    for (const p of paradas) {
+      const area = recortar(m, p.area);
+      if (!area.length) continue;
+      const item = { codigo: p.codigo, municipio: m.nome, bairro: bairrosDaArea(m, area)[0], inicio: p.inicio, area,
+        previsao: p.normalizacao || p.fim, programada: p.situacao === 1, situacao: p.situacao, motivo: p.motivo };
+      const aberta = abertas.get(p.codigo);
+      abertas.delete(p.codigo);
+      if (aberta) await atualizar(q, aberta, item, agora);
+      vistas.push(aberta?.id ?? await abrir(q, "agua", item, agora));
     }
-  }
-  return [...locais.values()];
+    await q("update ocorrencias set vista_ultima = $2, ausente_desde = null where id = any($1)", [vistas, agora]);
+    const ausentes = [...abertas.values()];
+    await encerrar(q, ausentes.filter(o => o.ausente_desde).map(o => o.id), VOLTA_AGUA);
+    await q("update ocorrencias set ausente_desde = $2 where id = any($1) and fim is null", [ausentes.map(o => o.id), agora]);
+    await anotarCobertura(q, "sanepar", m.nome, agora, VOLTA_AGUA);
+  });
+  aguaLida.set(m.nome, agora);
 }
 
-/** Devolve os escopos lidos com sucesso nesta rodada. */
+/** Lê primeiro as cidades com aviso ativo ou parada aberta e depois as de leitura mais antiga. Devolve as lidas. */
 export async function coletarAgua() {
   const inicio = Date.now();
-  const locais = await locaisAcompanhados();
-  const lidos = new Set();
+  const urgentes = new Set((await consulta(`select municipio from inscricoes where confirmado and ativo
+    union select municipio from ocorrencias where servico = 'agua' and fim is null`)).map(l => l.municipio));
+  const idade = m => tempo(aguaLida.get(m.nome)) ?? 0;
+  const rodizio = inicio - recusadaEm < PAUSA_RECUSA ? 0 : POR_CICLO;
+  const fila = [...MUNICIPIOS].sort((a, b) => Number(urgentes.has(b.nome)) - Number(urgentes.has(a.nome)) || idade(a) - idade(b) || b.pop - a.pop)
+    .slice(0, urgentes.size + rodizio);
+  const pedidas = fila.length;
+  const lidas = new Set();
   let falha = null;
-  const fila = [...locais];
+  let seguidas = 0;
   await Promise.all(Array.from({ length: 3 }, async () => {
-    for (let local; (local = fila.shift());) {
+    for (let m; (m = fila.shift());) {
       try {
-        const { paradas } = await aguaDoLocal(local.pontos);
-        await compararAgua(local, paradas, new Date());
-        lidos.add(local.escopo);
+        const { guardada } = await aguaDaCidade(m);
+        if (guardada) lidas.add(m.nome);
+        seguidas = 0;
       } catch (erro) {
         falha = erro;
+        const recusou = /HTTP (403|429)/.test(erro.message);
+        if (recusou) recusadaEm = Date.now();
+        if (recusou || ++seguidas >= FALHAS_SEGUIDAS) fila.length = 0;
       }
     }
   }));
-  if (falha) registrar("aviso", "leitura_falhou", { fonte: "sanepar", locais: locais.length, lidos: lidos.size, erro: falha.message });
-  if (locais.length) await anotarLeitura("sanepar", inicio, lidos.size ? null : falha);
-  // Endereço que deixou de ser acompanhado não pode manter uma parada aberta para sempre.
-  await transacao(async q => {
-    await q("delete from ocorrencia_locais where fim is null and escopo <> all($1)", [locais.map(l => l.escopo)]);
-    const soltas = await q(`select id from ocorrencias o where servico = 'agua' and fim is null
-      and not exists (select 1 from ocorrencia_locais l where l.ocorrencia_id = o.id and l.fim is null)`);
-    await encerrar(q, soltas.map(o => o.id), INTERVALO_AGUA, true);
-  });
-  return lidos;
+  if (falha) registrar("aviso", "leitura_falhou", { fonte: "sanepar", cidades: pedidas, lidas: lidas.size, erro: falha.message });
+  if (pedidas) await anotarLeitura("sanepar", inicio, lidas.size ? null : falha);
+  return lidas;
 }
+
+/** Lê a cidade que alguém abriu, sem segurar a página se a Sanepar demorar. */
+export const atualizarAgua = m => Promise.race([aguaDaCidade(m).catch(() => {}), esperar(4000, null, { ref: false })]);
+export const aguaAtualizadaEm = municipio => iso(aguaLida.get(municipio));
+/** Cidades com leitura recente: a volta completa mais uma folga. */
+export const cidadesComAgua = () => MUNICIPIOS.filter(m => Date.now() - (tempo(aguaLida.get(m.nome)) ?? 0) < 1.5 * VOLTA_AGUA).length;
 
 /* -------------------------------- Consulta -------------------------------- */
 
 export async function situacao(municipio, pontos, bairroInformado = null) {
-  const bairro = bairroInformado || bairroAproximado(municipio, pontos);
-  const agua = await aguaDoLocal(pontos).then(
-    ({ paradas, em }) => ({ ok: true, erro: null, atualizadoEm: em, paradas }),
+  const agua = await aguaDaCidade(municipio).then(
+    ({ paradas, em }) => ({ ok: true, erro: null, atualizadoEm: em,
+      paradas: paradas.filter(p => atingeAgua({ municipio: municipio.nome, area: p.area }, pontos, bairroInformado)).map(({ area: _area, ...p }) => p) }),
     () => ({ ok: false, erro: "Não foi possível consultar a Sanepar agora. Tente novamente em instantes.", atualizadoEm: null, paradas: [] }),
   );
-  return { municipio: municipio.nome, bairroAproximado: bairro, energia: montarEnergia(municipio, pontos, bairro), agua };
+  const energia = montarEnergia(municipio, pontos, bairroInformado);
+  return { municipio: municipio.nome, bairroAproximado: energia.bairroAproximado, energia, agua };
 }
 
-export const iniciarEstado = carregarEnergia;
+export async function iniciarEstado() {
+  await carregarEnergia();
+  for (const { escopo, em } of await consulta("select escopo, max(fim) as em from cobertura where fonte = 'sanepar' group by escopo")) aguaLida.set(escopo, em);
+}
 /** Usado nos testes para simular a passagem do tempo do cache. */
-export const esquecerAgua = () => cacheAgua.clear();
+export const esquecerAgua = () => { cacheAgua.clear(); recusadaEm = 0; };

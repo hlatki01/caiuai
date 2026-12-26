@@ -1,7 +1,8 @@
 // Carregado com `node --import` antes do server.js, somente em testes e homologação.
 // Nenhuma mensagem sai daqui: todo envio vai para o arquivo ENVIOS_SIMULADOS.
-// Com FONTES_SIMULADAS=1, Copel, Sanepar, Esri, Photon e ViaCEP também são simuladas,
+// Com FONTES_SIMULADAS=1, Copel, Cocel, Sanepar, Esri, Photon e ViaCEP também são simuladas,
 // e data/cenario.json escolhe o que elas respondem.
+import { cocel, sanepar } from "./sanepar.js";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -9,7 +10,7 @@ const DADOS = path.resolve("data");
 const ENVIOS = process.env.ENVIOS_SIMULADOS || path.join(DADOS, "envios-simulados.jsonl");
 const fetchReal = globalThis.fetch;
 const soLeitura = new Set([
-  "cdn.copel.com", "server.sanepar.com.br", "geocode.arcgis.com", "photon.komoot.io", "viacep.com.br",
+  "cdn.copel.com", "apienergyview.useallcloud.com.br", "server.sanepar.com.br", "geocode.arcgis.com", "photon.komoot.io", "viacep.com.br",
 ]);
 
 // Valores que não funcionam em nenhum provedor, caso o simulador deixe de ser carregado.
@@ -33,9 +34,10 @@ function fonte(url) {
   if (url.hostname === "cdn.copel.com") {
     return c.copel === "fora" ? new Response("", { status: 503 }) : Response.json({ ocorrencias: c.copel ?? [] });
   }
+  if (url.hostname === "apienergyview.useallcloud.com.br") return Response.json(cocel(c.cocel ?? []));
   if (url.hostname === "server.sanepar.com.br") {
     return c.sanepar === "fora" ? new Response("", { status: 503 })
-      : Response.json({ features: (c.sanepar ?? []).map(attributes => ({ attributes })) });
+      : Response.json(sanepar(url, c.sanepar ?? []));
   }
   if (url.hostname === "geocode.arcgis.com") {
     const ruas = [

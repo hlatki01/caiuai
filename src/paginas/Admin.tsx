@@ -69,7 +69,7 @@ function VisaoGeral({ d }: { d: Resumo }) {
           .map(([k, v]) => <div key={k} className="rounded-xl border border-border bg-card p-4"><dt className="text-xs text-muted-foreground">{k}</dt><dd className="mt-1 text-lg font-semibold">{v}</dd></div>)}
       </dl>
       <Tabela titulo="Fontes" colunas={["Fonte", "Última leitura boa", "Falhas seguidas", "Duração", "Erro"]}
-        linhas={d.fontes.map(f => ({ chave: f.fonte, celulas: [f.fonte === "copel" ? "Copel" : "Sanepar", fmtHoraIso(f.ultima_ok) ?? "Nunca", f.falhas_seguidas, fmtDuracao(f.duracao_ms).replace("menos de 1 min", `${f.duracao_ms} ms`), f.erro ?? "Nenhum"] }))} />
+        linhas={d.fontes.map(f => ({ chave: f.fonte, celulas: [({ copel: "Copel", cocel: "Cocel" } as Record<string, string>)[f.fonte] ?? "Sanepar", fmtHoraIso(f.ultima_ok) ?? "Nunca", f.falhas_seguidas, fmtDuracao(f.duracao_ms).replace("menos de 1 min", `${f.duracao_ms} ms`), f.erro ?? "Nenhum"] }))} />
       <Tabela titulo="Inscrições" colunas={["Canal", "Ativas", "Pausadas", "Pendentes"]} linhas={d.inscricoes.map(i => ({ chave: i.canal, celulas: [CANAL[i.canal], i.ativas, i.pausadas, i.pendentes] }))} />
       <Tabela titulo="Avisos dos últimos 7 dias" colunas={["Canal", "Situação", "Quantidade"]} linhas={d.fila.map(f => ({ chave: f.canal + f.status, celulas: [CANAL[f.canal], f.status, f.n] }))} />
       <p className="text-sm text-muted-foreground">E-mail {d.email ? "configurado" : "não configurado"} · WhatsApp {d.whatsapp ? "configurado" : "não configurado"}</p>

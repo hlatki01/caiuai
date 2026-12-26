@@ -214,7 +214,7 @@ export function Comunidade({ selecao, situacao }: { selecao: Selecao; situacao: 
         .map((i) => i.inicio)
         .filter((x): x is string => !!x)
         .sort();
-      return { ativa: afetando.length > 0, inicio: inicios[0] ?? null, fonte: "Copel" };
+      return { ativa: afetando.length > 0, inicio: inicios[0] ?? null, fonte: afetando[0]?.empresa ?? "Copel" };
     }
     const paradas = situacao?.agua.ok ? situacao.agua.paradas.filter((p) => p.situacao !== 4) : [];
     const inicios = paradas

@@ -19,9 +19,14 @@ export type Interrupcao = {
   distancia: number | null;
   noBairro: boolean;
   afeta: boolean;
+  empresa?: string;
 };
 
+/** Empresa principal da cidade quando não é a Copel. `lida`: temos os dados dela. */
+export type Empresa = { nome: string; telefone: string; lida: boolean };
+
 export type Energia = {
+  empresa?: Empresa | null;
   ok: boolean;
   erro: string | null;
   atualizadoEm: string | null;
@@ -362,7 +367,7 @@ export type AlertaRadar = { id: number; municipio: string; bairro: string; servi
 
 export type DadosPainel = {
   energia: { ok: boolean; atual: boolean; atualizadoEm: string | null; interrupcoes: number; consumidores: number; municipios: number };
-  agua: { enderecos: number; atual: boolean; atualizadoEm: string | null; interrupcoes: number; programadas: number };
+  agua: { cidades: number; total: number; atual: boolean; atualizadoEm: string | null; interrupcoes: number; programadas: number };
   relatos24h: number;
   radar: AlertaRadar[];
 };
@@ -374,7 +379,8 @@ export type ItemMapa = {
 };
 export type DadosMapaEstado = {
   energia: { ok: boolean; atual: boolean; atualizadoEm: string | null; itens: ItemMapa[] };
-  agua: { enderecos: number; atual: boolean; atualizadoEm: string | null; itens: ItemMapa[] };
+  agua: { cidades: number; total: number; atual: boolean; atualizadoEm: string | null; itens: ItemMapa[] };
+  semEnergia?: { municipio: string; empresa: string }[];
   relatos: { municipio: string; bairro: string; servico: Servico; operadora: string | null; pessoas: number; inicio: string; ponto: [number, number] | null }[];
   radar: (AlertaRadar & { ponto: [number, number] | null })[];
 };
@@ -382,8 +388,9 @@ export const buscarMapaEstado = (signal?: AbortSignal) => getJson<DadosMapaEstad
 
 export type DadosCidade = {
   municipio: string; slug: string; bairro: { nome: string; slug: string; ponto: [number, number] } | null;
-  energia: { ok: boolean; atual: boolean; atualizadoEm: string | null; abertas: { id: number; bairro: string; slug: string; consumidores: number; inicio: string; previsao: string | null; equipe: string | null; programada: boolean }[] };
+  energia: { empresa?: Empresa | null; ok: boolean; atual: boolean; atualizadoEm: string | null; abertas: { id: number; bairro: string; slug: string | null; consumidores: number; inicio: string; previsao: string | null; equipe: string | null; programada: boolean }[] };
   agua: { bairro: string; inicio: string; previsao: string | null; situacao: number; motivo: string | null }[];
+  aguaEm: string | null;
   radar: AlertaRadar[]; relatos24h: number;
   mes: { quantidade: number; mediaMs: number | null; maiorMs: number | null; monitoradoMs: number };
   bairros: { nome: string; slug: string; registros: number }[];

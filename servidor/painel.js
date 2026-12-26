@@ -1,8 +1,10 @@
-// Visão do estado inteiro: indicadores e mapa. A energia cobre o Paraná; a água, só os endereços acompanhados.
+// Visão do estado inteiro: indicadores e mapa. A água é lida por cidade, em rodízio.
 import { consulta, uma } from "./banco.js";
-import { energiaListada, energiaAtual, energiaAtualizadaEm } from "./coleta.js";
+import { cidadesComAgua, energiaListada, leituraDaEnergia } from "./coleta.js";
 import { radarAberto, VALIDADE_RELATO } from "./comunidade.js";
+import { DISTRIBUIDORAS } from "./distribuidoras.js";
 import { MUNICIPIOS } from "./enderecos.js";
+import { centroDe } from "./malha.js";
 import { compacto, memorizar } from "./util.js";
 
 const VALIDADE = Number(process.env.COLETA_ENERGIA_MS) ? 200 : 20_000;
@@ -15,8 +17,7 @@ const relatosAbertos = () => consulta(`select r.municipio, r.bairro, r.servico, 
 
 async function estadoDaAgua() {
   const fonte = await uma("select ultima_ok, ultima_ok > now() - interval '40 minutes' as atual from fontes where fonte = 'sanepar'");
-  const { n } = await uma("select count(distinct pontos::text) as n from inscricoes where confirmado and ativo");
-  return { enderecos: n, atualizadoEm: fonte?.ultima_ok ?? null, atual: !!fonte?.atual };
+  return { cidades: cidadesComAgua(), total: MUNICIPIOS.length, atualizadoEm: fonte?.ultima_ok ?? null, atual: !!fonte?.atual };
 }
 
 export const painel = memorizar(VALIDADE, async () => {
@@ -25,7 +26,7 @@ export const painel = memorizar(VALIDADE, async () => {
   const energia = energiaListada().filter(emCurso);
   const ativasAgua = agua.filter(o => o.situacao !== 1 || emCurso(o));
   return {
-    energia: { ok: !!energiaAtualizadaEm(), atual: energiaAtual(), atualizadoEm: energiaAtualizadaEm(), interrupcoes: new Set(energia.map(o => o.codigo)).size,
+    energia: { ...leituraDaEnergia(), interrupcoes: new Set(energia.map(o => o.codigo)).size,
       consumidores: energia.reduce((t, o) => t + (o.consumidores ?? 0), 0), municipios: new Set(energia.map(o => o.municipio)).size },
     agua: { ...fonteAgua, interrupcoes: new Set(ativasAgua.map(o => `${o.codigo}|${o.municipio}`)).size, programadas: agua.length - ativasAgua.length },
     relatos24h: relatos.n,
@@ -45,10 +46,10 @@ export const mapaDoEstado = memorizar(VALIDADE, async () => {
   const publica = o => ({ id: o.id, municipio: o.municipio, bairro: o.bairro, consumidores: o.consumidores ?? undefined, inicio: o.inicio, previsao: o.previsao,
     programada: o.programada || o.situacao === 1, equipe: o.equipe ?? undefined, situacao: o.situacao ?? undefined });
   return {
-    energia: { ok: !!energiaAtualizadaEm(), atual: energiaAtual(), atualizadoEm: energiaAtualizadaEm(),
+    energia: { ...leituraDaEnergia(),
       itens: energiaListada().map(o => ({ ...publica(o), ponto: o.pontos.length ? centro(o.pontos) : pontoDoBairro(o.municipio, o.bairro) })) },
-    // O ponto é o do bairro, nunca o do endereço acompanhado.
-    agua: { ...fonteAgua, itens: agua.map(o => ({ ...publica(o), ponto: pontoDoBairro(o.municipio, o.bairro) })) },
+    semEnergia: Object.entries(DISTRIBUIDORAS).filter(([, e]) => !e.lida).map(([municipio, e]) => ({ municipio, empresa: e.nome })),
+    agua: { ...fonteAgua, itens: agua.map(o => ({ ...publica(o), ponto: o.area ? centroDe(o.area[0]) : pontoDoBairro(o.municipio, o.bairro) })) },
     relatos: relatos.map(r => ({ ...r, ponto: pontoDoBairro(r.municipio, r.bairro) })),
     radar: radar.map(r => ({ ...r, ponto: pontoDoBairro(r.municipio, r.bairro) })),
   };

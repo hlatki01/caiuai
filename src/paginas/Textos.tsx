@@ -30,7 +30,7 @@ export function Privacidade() {
       <p>Locais salvos, tema, operadora e as últimas consultas, para funcionar sem conexão. Quem só consulta não recebe cookies nossos. Ao pedir avisos ou entrar na conta, um cookie passa a reconhecer o seu navegador e outro a sua conta. Não há publicidade.</p>
       <h2>Quem mais participa</h2>
       <ul>
-        <li>Copel e Sanepar recebem do nosso servidor a consulta às interrupções. A Sanepar recebe as coordenadas do endereço, sem a sua identificação.</li>
+        <li>Copel, Cocel e Sanepar recebem do nosso servidor a consulta às interrupções. A Sanepar recebe só a área da cidade, nunca o seu endereço.</li>
         <li>Esri, Photon e ViaCEP recebem o texto da busca de endereço ou as coordenadas, quando você usa a localização, também sem identificação.</li>
         <li>OpenStreetMap entrega as imagens do mapa direto ao seu navegador e, por isso, vê o seu endereço IP.</li>
         <li>Cloudflare protege o site e mede visitas de forma agregada.</li>
@@ -57,7 +57,7 @@ export function Termos() {
       <p>O CaiuAI é um serviço gratuito e independente. Não tem vínculo com a Copel, a Sanepar ou operadoras de internet.</p>
       <h2>O que esperar</h2>
       <ul>
-        <li>Mostramos dados publicados pela Copel e pela Sanepar, que podem atrasar, mudar ou estar incompletos.</li>
+        <li>Mostramos dados publicados pela Copel, pela Cocel e pela Sanepar, que podem atrasar, mudar ou estar incompletos.</li>
         <li>“Sem interrupção registrada” quer dizer que a fonte não informou uma falta. Não garante que o serviço está funcionando no seu endereço.</li>
         <li>Relatos são de moradores e podem estar errados. Eles aparecem separados dos dados oficiais.</li>
         <li>Os avisos dependem de outros serviços e podem atrasar ou não chegar. Não dependa só deles se a energia ou a água forem essenciais para a sua saúde.</li>

@@ -14,16 +14,19 @@ function resumir(selecao: Selecao, dados: Situacao) {
   const local = bairro ? `${bairro}, ${selecao.municipio}` : selecao.municipio;
   const falta = dados.energia.interrupcoes.filter(i => i.afeta);
   const paradas = dados.agua.paradas;
+  const { empresa } = dados.energia;
   const previsao = (v: string | null) => (v ? `previsão ${fmtHoraIso(v)}` : "sem previsão informada");
   const linhas: Linha[] = [
-    { servico: "Energia", ...(!dados.energia.ok ? { texto: "Copel sem resposta", cor: "#94a3b8" }
+    { servico: "Energia", ...(!dados.energia.ok ? { texto: `${empresa?.nome ?? "Copel"} sem resposta`, cor: "#94a3b8" }
       : falta.length ? { texto: `${falta.every(i => i.programada) ? "Desligamento programado" : "Interrupção"} · ${fmtNumero(falta.reduce((t, i) => t + i.consumidores, 0))} consumidores · ${previsao(falta[0].previsao)}`, cor: "#fbbf24" }
+      : empresa && !empresa.lida ? { texto: `Sem dados da ${empresa.nome}`, cor: "#94a3b8" }
+      : empresa && dados.energia.interrupcoes.length ? { texto: `Interrupção em outros bairros de ${selecao.municipio}`, cor: "#fbbf24" }
       : { texto: "Sem interrupção registrada", cor: "#34d399" }) },
     { servico: "Água", ...(!dados.agua.ok ? { texto: "Sanepar sem resposta", cor: "#94a3b8" }
       : paradas.length ? { texto: `${paradas[0].situacaoTexto} · ${previsao(paradas[0].normalizacao ?? paradas[0].fim)}`, cor: "#fbbf24" }
       : { texto: "Sem interrupção registrada", cor: "#34d399" }) },
   ];
-  return { local, linhas, url: `${location.origin}/${slugDe(selecao.municipio)}${bairro ? `/${slugDe(bairro)}` : ""}` };
+  return { local, linhas, fontes: `${empresa?.nome ?? "Copel"} e Sanepar`, url: `${location.origin}/${slugDe(selecao.municipio)}${bairro ? `/${slugDe(bairro)}` : ""}` };
 }
 
 function quebrar(c: CanvasRenderingContext2D, texto: string, largura: number) {
@@ -71,7 +74,7 @@ async function desenhar(r: ReturnType<typeof resumir>): Promise<Blob> {
   }
   c.fillStyle = "#cbd5e1";
   fonte(450, 32);
-  c.fillText(`Consulta às ${fmtHoraCurta(new Date().toISOString())} de ${new Date().toLocaleDateString("pt-BR")} · Copel e Sanepar`, 80, 950);
+  c.fillText(`Consulta às ${fmtHoraCurta(new Date().toISOString())} de ${new Date().toLocaleDateString("pt-BR")} · ${r.fontes}`, 80, 950);
   c.fillStyle = "#74c2ff";
   c.fillText(location.host, 80, 1000);
   return new Promise((ok, falhou) => tela.toBlob(b => (b ? ok(b) : falhou(new Error("imagem"))), "image/png"));

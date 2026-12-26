@@ -2,8 +2,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import { consulta, uma } from "./banco.js";
-import { atinge, energiaListada, energiaAtual, energiaAtualizadaEm } from "./coleta.js";
+import { aguaAtualizadaEm, atinge, atingeAgua, energiaListada, leituraDaEnergia } from "./coleta.js";
 import { radarAberto } from "./comunidade.js";
+import { distribuidora } from "./distribuidoras.js";
 import { bairroPorSlug, MUNICIPIOS, municipioPorSlug } from "./enderecos.js";
 import { publicUrl } from "./envio.js";
 import { ocorrenciasDoLocal, periodosMonitorados, resumir, soma } from "./estatisticas.js";
@@ -27,11 +28,11 @@ export async function dadosDaCidade(cidade, bairroSlug = null) {
   const local = b && { municipio: m.nome, pontos: [[b.lat, b.lon]], bairro: b.bairro };
   const abertas = energiaListada().filter(o => o.municipio === m.nome && (!b || atinge(o, m.nome, local.pontos, b.bairro)));
   const [monitorado, passadas, radar, agua, relatos] = await Promise.all([
-    periodosMonitorados("energia", "PR", agora - 30 * DIA, agora),
+    periodosMonitorados("energia", m.nome, agora - 30 * DIA, agora),
     b ? ocorrenciasDoLocal("energia", local, agora - 30 * DIA, agora)
       : consulta("select * from ocorrencias where servico = 'energia' and municipio = $1 and inicio <= now() and coalesce(fim, vista_ultima) > now() - interval '30 days'", [m.nome]),
     radarAberto(m.nome),
-    consulta("select bairro, inicio, previsao, situacao, motivo from ocorrencias where servico = 'agua' and fim is null and municipio = $1 order by inicio", [m.nome]),
+    consulta("select municipio, bairro, inicio, previsao, situacao, motivo, area from ocorrencias where servico = 'agua' and fim is null and municipio = $1 order by inicio", [m.nome]),
     uma("select count(*) as n from relato_confirmacoes c join relatos r on r.id = c.relato_id where r.municipio = $1 and ($2::text is null or upper(r.bairro) = upper($2)) and not r.oculto and c.em > now() - interval '24 hours'", [m.nome, b?.bairro ?? null]),
   ]);
   const { quantidade, mediaMs, maiorMs, monitoradoMs } = resumir(passadas, monitorado, agora - 30 * DIA, agora);
@@ -41,10 +42,11 @@ export async function dadosDaCidade(cidade, bairroSlug = null) {
   for (const o of b ? [] : passadas) contagem.set(compacto(o.bairro), (contagem.get(compacto(o.bairro)) ?? 0) + 1);
   return {
     municipio: m.nome, slug: m.slug, bairro: b && { nome: b.bairro, slug: bairroSlug, ponto: [b.lat, b.lon] },
-    energia: { ok: !!energiaAtualizadaEm(), atual: energiaAtual(), atualizadoEm: energiaAtualizadaEm(),
-      abertas: abertas.sort((x, y) => (y.consumidores ?? 0) - (x.consumidores ?? 0)).map(o => ({ id: o.id, bairro: o.bairro, slug: slug(o.bairro), consumidores: o.consumidores ?? 0,
+    energia: { ...leituraDaEnergia(m.nome),
+      abertas: abertas.sort((x, y) => (y.consumidores ?? 0) - (x.consumidores ?? 0)).map(o => ({ id: o.id, bairro: o.bairro, slug: bairroPorSlug(m, slug(o.bairro)) && slug(o.bairro), consumidores: o.consumidores ?? 0,
         inicio: o.inicio, previsao: o.previsao, equipe: o.equipe, programada: o.programada || !emCurso(o) })) },
-    agua: agua.filter(doBairro),
+    agua: agua.filter(o => !b || atingeAgua(o, local.pontos, b.bairro)).map(({ municipio: _m, area: _a, ...o }) => o),
+    aguaEm: aguaAtualizadaEm(m.nome),
     radar: radar.filter(doBairro),
     relatos24h: relatos.n,
     mes: { quantidade, mediaMs, maiorMs, monitoradoMs },
@@ -62,7 +64,7 @@ const MINIMO = { dias: 7, cobertura: 0.8 };
 async function montarRanking(dias) {
   const ate = Date.now();
   const de = ate - dias * DIA;
-  const monitorado = await periodosMonitorados("energia", "PR", de, ate);
+  const monitorado = await periodosMonitorados("energia", null, de, ate);
   const monitoradoMs = soma(monitorado);
   const base = { dias, monitoradoMs, exigidoMs: Math.max(MINIMO.dias * DIA * 0.98, dias * DIA * MINIMO.cobertura) };
   if (monitoradoMs < base.exigidoMs) return { ...base, disponivel: false, cidades: [] };
@@ -72,7 +74,8 @@ async function montarRanking(dias) {
     from ocorrencias where servico = 'energia' and inicio < $2 and coalesce(fim, vista_ultima) > $1 and inicio <= now() group by municipio`,
   [new Date(Math.max(de, monitorado[0][0])), new Date(ate)]);
   const por = new Map(linhas.map(l => [l.municipio, l]));
-  const cidades = MUNICIPIOS.map(m => {
+  // Onde a Copel atende poucos, a posição mostraria a falta de dados, e não a qualidade do serviço.
+  const cidades = MUNICIPIOS.filter(m => !distribuidora(m.nome)).map(m => {
     const l = por.get(m.nome);
     const horas = Number(l?.horas ?? 0);
     return { nome: m.nome, slug: m.slug, populacao: POPULACAO[m.nome], interrupcoes: l?.interrupcoes ?? 0, programadas: l?.programadas ?? 0,
@@ -87,8 +90,8 @@ export const ranking = dias => (rankings[dias] ?? rankings[7])();
 
 const SERVICOS = { energia: "energia", agua: "água", internet: "internet" };
 const FIXAS = {
-  "/": ["CaiuAI — Energia e água no Paraná", "Consulte se caiu a luz ou a água na sua rua em qualquer município do Paraná e receba avisos. Dados públicos da Copel e da Sanepar."],
-  "/mapa": ["Mapa de falta de energia no Paraná agora | CaiuAI", "Veja no mapa as interrupções de energia da Copel nos 399 municípios do Paraná, com consumidores afetados e previsão de retorno."],
+  "/": ["CaiuAI — Energia e água no Paraná", "Consulte se caiu a luz ou a água na sua rua em qualquer município do Paraná e receba avisos. Dados públicos da Copel, da Cocel e da Sanepar."],
+  "/mapa": ["Mapa de falta de energia no Paraná agora | CaiuAI", "Veja no mapa as interrupções de energia e de água no Paraná, com consumidores afetados e previsão de retorno."],
   "/ranking": ["Ranking de interrupções de energia por município | CaiuAI", "Compare as interrupções de energia dos municípios do Paraná, com metodologia aberta e só com o período realmente acompanhado."],
   "/privacidade": ["Política de privacidade | CaiuAI", "Quais dados o CaiuAI guarda, por quanto tempo e como baixar ou apagar."],
   "/termos": ["Termos de uso | CaiuAI", "Condições de uso do CaiuAI, serviço independente da Copel e da Sanepar."],
@@ -98,9 +101,15 @@ function textoDaCidade(d, servico) {
   const onde = d.bairro ? `${titulo(d.bairro.nome)}, ${d.municipio}` : d.municipio;
   const agora = d.energia.abertas.filter(o => !o.programada);
   const consumidores = agora.reduce((t, o) => t + o.consumidores, 0);
-  const energia = !d.energia.ok ? "A Copel ainda não respondeu: situação da energia sem dados."
-    : `${agora.length ? `A Copel registra ${contar(agora.length, "interrupção", "interrupções")} de energia em ${onde}, com ${contar(consumidores, "consumidor afetado", "consumidores afetados")}.` : `A Copel não registra interrupção de energia em ${onde}.`} Leitura de ${formatarQuando(d.energia.atualizadoEm)}.`;
-  const agua = `A Sanepar responde por endereço. ${d.agua.length ? `Há ${contar(d.agua.length, "interrupção de água registrada", "interrupções de água registradas")} em endereços acompanhados de ${onde}.` : "Consulte a sua rua para saber a situação da água."}`;
+  const { empresa } = d.energia;
+  const fonte = empresa?.lida ? empresa.nome : "Copel";
+  const registra = agora.length ? `A ${fonte} registra ${contar(agora.length, "interrupção", "interrupções")} de energia em ${onde}, com ${contar(consumidores, "consumidor afetado", "consumidores afetados")}.` : "";
+  const energia = empresa && !empresa.lida
+    ? `Em ${d.municipio}, a maioria recebe energia da ${empresa.nome}, que ainda não lemos: situação sem dados. Atendimento: ${empresa.telefone}. ${registra}`.trim()
+    : !d.energia.ok ? `A ${fonte} ainda não respondeu: situação da energia sem dados.`
+      : `${registra || `A ${fonte} não registra interrupção de energia em ${onde}.`} Leitura de ${formatarQuando(d.energia.atualizadoEm)}.`;
+  const agua = !d.aguaEm ? `A água de ${d.municipio} ainda não foi lida: situação sem dados.`
+    : `A Sanepar ${d.agua.length ? `registra ${contar(d.agua.length, "interrupção", "interrupções")}` : "não registra interrupção"} de água em ${onde}. Leitura de ${formatarQuando(d.aguaEm)}. Não vale para quem recebe água de serviço municipal.`;
   const internet = d.radar.some(r => r.servico === "internet") ? `Vários moradores de ${onde} relatam falha de internet.` : `Sem concentração de relatos de falha de internet em ${onde}.`;
   const nomes = { energia: `Falta de energia em ${onde}`, agua: `Falta de água em ${onde}`, internet: `Internet fora do ar em ${onde}` };
   return {

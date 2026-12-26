@@ -1,5 +1,13 @@
 # Mudanças
 
+## Outras empresas e água por cidade (26/12/2026)
+- Sete cidades em que a maioria não é cliente da Copel mostram a empresa certa e o telefone. Sem leitura dela, aparece "sem dados", e não "sem interrupção".
+- Campo Largo passa a usar os dados da Cocel, por bairro.
+- Água lida por cidade: todas em cerca de 30 minutos, e na hora quando alguém pesquisa. O histórico deixa de depender de aviso ativo.
+- A Sanepar não recebe mais as coordenadas de quem consulta. O endereço é conferido no servidor, pela área da parada.
+- Aviso de água por bairro também vale quando a parada pega só uma parte dele.
+- O mapa marca as cidades com energia sem dados, e o ranking não as inclui.
+
 ## Administração (26/12/2026)
 - O acesso ao `/admin` usa só nome e senha. O código do autenticador foi retirado.
 - Login centralizado e sem rolagem.

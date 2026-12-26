@@ -1,6 +1,7 @@
 // Histórico oficial de um endereço ou cidade, limitado ao que foi realmente monitorado.
 import { consulta } from "./banco.js";
-import { atinge, escopoDoLocal } from "./coleta.js";
+import { atinge, atingeAgua } from "./coleta.js";
+import { distribuidora } from "./distribuidoras.js";
 
 const DIA = 86400000;
 const TZ = "America/Sao_Paulo";
@@ -32,25 +33,25 @@ export function partesLocais(data) {
   return { dia: `${p.year}-${p.month}-${p.day}`, mes: `${p.year}-${p.month}`, hora: Number(p.hour) % 24, semana: SEMANA.indexOf(p.weekday) };
 }
 
-export async function periodosMonitorados(servico, escopo, de, ate) {
+/** O que cobre o município: a Copel lê o estado de uma vez; a Cocel e a Sanepar, por cidade. Sem fonte, nada foi monitorado. */
+function coberturaDe(servico, municipio) {
+  if (servico === "agua") return ["sanepar", municipio];
+  const empresa = distribuidora(municipio);
+  return !empresa ? ["copel", "PR"] : empresa.lida ? ["cocel", municipio] : [null, null];
+}
+export async function periodosMonitorados(servico, municipio, de, ate) {
   const linhas = await consulta("select inicio, fim from cobertura where fonte = $1 and escopo = $2 and fim > $3 and inicio < $4",
-    [servico === "energia" ? "copel" : "sanepar", escopo, new Date(de), new Date(ate)]);
+    [...coberturaDe(servico, municipio), new Date(de), new Date(ate)]);
   return unir(linhas.map(l => [ms(l.inicio), ms(l.fim)]), de, ate);
 }
 
-const COLUNAS = "o.id, o.servico, o.bairro, o.municipio, o.pontos, o.inicio, o.fim, o.fim_impreciso, o.vista_em, o.vista_ultima, o.previsao, o.programada, o.motivo, o.consumidores_max, o.situacao";
+const COLUNAS = "o.id, o.servico, o.bairro, o.municipio, o.pontos, o.inicio, o.fim, o.fim_impreciso, o.vista_em, o.vista_ultima, o.previsao, o.programada, o.motivo, o.consumidores_max, o.situacao, o.area";
 
 /** Ocorrências oficiais que atingiram o local no período. Manutenção que ainda não começou fica de fora. */
 export async function ocorrenciasDoLocal(servico, local, de, ate) {
-  const periodo = [new Date(de), new Date(ate)];
-  if (servico === "agua") {
-    return consulta(`select ${COLUNAS} from ocorrencias o join ocorrencia_locais l on l.ocorrencia_id = o.id
-      where l.escopo = $3 and o.inicio < $2 and coalesce(o.fim, o.vista_ultima) > $1 and o.inicio <= now() order by o.inicio desc`,
-    [...periodo, escopoDoLocal(local.pontos)]);
-  }
-  return (await consulta(`select ${COLUNAS} from ocorrencias o where servico = 'energia' and municipio = $3
-    and inicio < $2 and coalesce(fim, vista_ultima) > $1 and inicio <= now() order by inicio desc`, [...periodo, local.municipio]))
-    .filter(o => atinge(o, local.municipio, local.pontos, local.bairro));
+  const lista = await consulta(`select ${COLUNAS} from ocorrencias o where servico = $4 and municipio = $3
+    and inicio < $2 and coalesce(fim, vista_ultima) > $1 and inicio <= now() order by inicio desc`, [new Date(de), new Date(ate), local.municipio, servico]);
+  return lista.filter(o => (servico === "agua" ? atingeAgua(o, local.pontos, local.bairroInformado) : atinge(o, local.municipio, local.pontos, local.bairro)));
 }
 
 const duracao = o => ms(o.fim) - ms(o.inicio);
@@ -75,11 +76,10 @@ export function resumir(ocorrencias, monitorado, de, ate) {
 }
 
 export async function historico(servico, local, de, ate) {
-  const escopo = servico === "energia" ? "PR" : escopoDoLocal(local.pontos);
   const tamanho = ate - de;
   const [ocorrencias, monitorado, antes, monitoradoAntes] = await Promise.all([
-    ocorrenciasDoLocal(servico, local, de, ate), periodosMonitorados(servico, escopo, de, ate),
-    ocorrenciasDoLocal(servico, local, de - tamanho, de), periodosMonitorados(servico, escopo, de - tamanho, de),
+    ocorrenciasDoLocal(servico, local, de, ate), periodosMonitorados(servico, local.municipio, de, ate),
+    ocorrenciasDoLocal(servico, local, de - tamanho, de), periodosMonitorados(servico, local.municipio, de - tamanho, de),
   ]);
   const porHora = Array(24).fill(0);
   const porSemana = Array(7).fill(0);

@@ -1,8 +1,11 @@
 // Leitura das fontes oficiais. Aqui só se busca e se traduz; quem decide o que mudou é coleta.js.
+import { CODIGO_COCEL } from "./distribuidoras.js";
 import { acharMunicipio, limparBairro, UA_NAVEGADOR, UA_NOOS } from "./enderecos.js";
 import { buscarJson } from "./util.js";
 
 const COPEL_URL = "https://cdn.copel.com/aneel-informacoes/api/portal/mapa_poligonos_data";
+// Endereço que o "Mapa de Interrupções" do site da Cocel abre para qualquer visitante.
+const COCEL_URL = "https://apienergyview.useallcloud.com.br/dados?token=0ec1e3c0-918b-4af3-ade9-5af41a8a864d";
 const SANEPAR_URL = "https://server.sanepar.com.br/server/rest/services/Agua/manobras_site/MapServer/0/query";
 const SANEPAR_REFERER = "https://portal.sanepar.com.br/paradasprogramadas/";
 
@@ -20,8 +23,8 @@ export function horaCopelParaIso(texto) {
   return new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4] + 6, +m[5], +(m[6] || 0))).toISOString();
 }
 
-// A Sanepar envia "dd/mm/aaaa hh:mm" em Brasília (UTC-3, sem horário de verão) ou milissegundos.
-export function horaSaneparParaIso(valor) {
+// Sanepar e Cocel enviam "dd/mm/aaaa hh:mm" em Brasília (UTC-3, sem horário de verão); a Sanepar também usa milissegundos.
+export function horaDeBrasiliaParaIso(valor) {
   if (typeof valor === "number") return new Date(valor).toISOString();
   const m = /^(\d{2})\/(\d{2})\/(\d{4})\s+(\d{2}):(\d{2})/.exec(String(valor || "").trim());
   return m ? new Date(Date.UTC(+m[3], +m[2] - 1, +m[1], +m[4] + 3, +m[5])).toISOString() : null;
@@ -52,15 +55,37 @@ export async function lerCopel() {
   return [...agrupadas.values()];
 }
 
-/** Paradas de água que atingem os pontos. A Sanepar não libera a consulta do estado inteiro. */
-export async function lerSanepar(pontos) {
+/** Interrupções da Cocel (Campo Largo e divisas), por bairro e sem coordenadas. */
+export async function lerCocel() {
+  const dados = await buscarJson(COCEL_URL, { cabecalhos: { "User-Agent": UA_NOOS }, timeout: 20000 });
+  if (!Array.isArray(dados.Ocorrencias)) throw new Error("Resposta inesperada da Cocel");
+  // A Aneel exige atualização a cada 30 minutos: painel parado não prova que está tudo normal.
+  const em = Date.parse(horaDeBrasiliaParaIso(dados.DataUltimaAtualizacao));
+  if (!(Date.now() - em < 2 * 3600000)) throw new Error("Painel da Cocel desatualizado");
+  return dados.Ocorrencias.flatMap(o => {
+    const municipio = acharMunicipio(o?.Municipio);
+    // Com 0 consumidores, a própria Cocel não conta ninguém sem energia.
+    if (!municipio || !o.NumeroOcorrencia || !(Number(o.Consumidores) > 0)) return [];
+    return [{
+      codigo: CODIGO_COCEL + o.NumeroOcorrencia, municipio: municipio.nome, bairro: limparBairro(o.Bairro).toUpperCase(), pontos: [],
+      consumidores: Number(o.Consumidores), inicio: horaDeBrasiliaParaIso(o.DataSolicitacao), previsao: null,
+      equipe: o.Status || null, programada: o.Tipo === "Programada", situacao: null, motivo: null,
+    }];
+  });
+}
+
+/** Paradas de água dentro da caixa "xmin,ymin,xmax,ymax", com a área afetada. */
+export async function lerSanepar(caixa) {
   const qs = new URLSearchParams({
-    geometry: JSON.stringify({ points: pontos.map(([lat, lon]) => [lon, lat]) }),
-    geometryType: "esriGeometryMultipoint",
+    geometry: caixa,
+    geometryType: "esriGeometryEnvelope",
     inSR: "4326",
+    outSR: "4326",
     spatialRel: "esriSpatialRelIntersects",
     outFields: "*",
-    returnGeometry: "false",
+    returnGeometry: "true",
+    geometryPrecision: "5",
+    maxAllowableOffset: "0.0001",
     f: "json",
   });
   const dados = await buscarJson(`${SANEPAR_URL}?${qs}`, {
@@ -70,21 +95,22 @@ export async function lerSanepar(pontos) {
   if (dados.error) throw new Error(dados.error.message || "Erro da Sanepar");
   if (!Array.isArray(dados.features) || dados.exceededTransferLimit) throw new Error("Resposta incompleta da Sanepar");
   const paradas = new Map();
-  for (const a of dados.features.map(f => f.attributes || {})) {
-    if (a.man_situacao === 4) continue;
+  for (const { attributes: a = {}, geometry } of dados.features) {
+    if (a.man_situacao === 4 || !geometry?.rings?.length) continue;
     const parada = {
       situacao: a.man_situacao,
       situacaoTexto: SITUACAO_AGUA[a.man_situacao] || "Interrupção registrada",
       motivo: a.man_motivo || null,
-      inicio: horaSaneparParaIso(a.man_previsao_inicio),
-      fim: horaSaneparParaIso(a.man_previsao_fim),
-      normalizacao: horaSaneparParaIso(a.man_normalizacao_previsao),
+      inicio: horaDeBrasiliaParaIso(a.man_previsao_inicio),
+      fim: horaDeBrasiliaParaIso(a.man_previsao_fim),
+      normalizacao: horaDeBrasiliaParaIso(a.man_normalizacao_previsao),
     };
     // Polígonos sobrepostos repetem a mesma parada com protocolos diferentes.
     // A situação e a previsão mudam durante a parada, então ficam fora do código.
     const codigo = [parada.motivo, parada.inicio].join("|");
     const igual = paradas.get(codigo);
-    if (!igual || parada.situacao === 2) paradas.set(codigo, { codigo, ...parada });
+    const area = [...igual?.area ?? [], geometry.rings];
+    paradas.set(codigo, !igual || parada.situacao === 2 ? { codigo, ...parada, area } : { ...igual, area });
   }
   return [...paradas.values()];
 }

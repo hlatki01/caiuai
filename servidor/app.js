@@ -8,7 +8,7 @@ import { consulta, fecharBanco, migrar, uma } from "./banco.js";
 import * as coleta from "./coleta.js";
 import * as comunidade from "./comunidade.js";
 import * as conta from "./conta.js";
-import { acharMunicipio, bairroAproximado, buscarLocais, buscarMunicipios, geocodificarEsri, localizacao, normalizarPontos } from "./enderecos.js";
+import { acharMunicipio, buscarLocais, buscarMunicipios, geocodificarEsri, localizacao, municipioPorSlug, normalizarPontos } from "./enderecos.js";
 import { emailConfigurado, publicUrl, whatsappConfigurado } from "./envio.js";
 import { historico } from "./estatisticas.js";
 import { controle, excedeuLimite, ipDe, lerCorpoJson, noTunel, responder, responderJson, servirArquivo } from "./http.js";
@@ -87,8 +87,8 @@ const rotas = {
     if (!periodo) return invalido("Período inválido.");
     const e = await lerEndereco(q);
     if (e.erro) return e;
-    const bairro = e.bairro || bairroAproximado(e.municipio, e.pontos);
-    return ok(await historico(servico, { municipio: e.municipio.nome, pontos: e.pontos, bairro }, ...periodo));
+    const bairro = coleta.bairroDaEnergia(e.municipio, e.pontos, e.bairro);
+    return ok(await historico(servico, { municipio: e.municipio.nome, pontos: e.pontos, bairro, bairroInformado: e.bairro }, ...periodo));
   },
   "GET /api/ocorrencia": async ({ q }) => {
     const id = Number(q.get("id"));
@@ -101,7 +101,10 @@ const rotas = {
   "GET /api/painel": async () => ok(await painel()),
   "GET /api/mapa-estado": async () => ok(await mapaDoEstado()),
   "GET /api/cidade": async ({ q }) => {
-    const d = await dadosDaCidade(q.get("cidade") || "", q.get("bairro"));
+    // Só aqui, e não na página pronta: os robôs de busca não podem disparar leituras.
+    const m = municipioPorSlug(q.get("cidade") || "");
+    if (m) await coleta.atualizarAgua(m);
+    const d = m && await dadosDaCidade(m.slug, q.get("bairro"));
     return d ? ok(d) : { status: 404, erro: "Cidade ou bairro não encontrado no Paraná." };
   },
   "GET /api/ranking": async ({ q }) => ok(await ranking(q.get("dias"))),
@@ -168,7 +171,7 @@ const rotas = {
 
   "GET /api/saude": async () => {
     const fontes = await consulta("select fonte, ultima_ok, ultima_tentativa, falhas_seguidas from fontes");
-    return ok({ ok: true, energiaAtual: coleta.energiaAtual(), fontes });
+    return ok({ ok: true, energiaAtual: coleta.leituraDaEnergia().atual, fontes });
   },
 };
 

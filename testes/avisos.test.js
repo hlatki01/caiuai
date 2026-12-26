@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { agua, energia, subir } from "./apoio.js";
+import { agua, energia, quadrado, subir } from "./apoio.js";
 
 test("ciclo de vida dos avisos", async t => {
   const s = await subir("t_avisos");
@@ -126,8 +126,7 @@ test("ciclo de vida dos avisos", async t => {
     await app.cicloAgua();
     fontes.copel = "fora";
     await app.cicloEnergia();
-    fontes.sanepar = [agua()];
-    await consulta("select 1");
+    fontes.sanepar = [agua({ area: quadrado(...LOCAL.pontos[0]) })];
     await limparCacheAgua();
     await app.cicloAgua();
     assert.deepEqual(canais(), ["email", "whatsapp"]);
@@ -210,7 +209,7 @@ test("ciclo de vida dos avisos", async t => {
 
   await t.test("manutenção programada: primeiro aviso, lembretes e nada em dobro", async () => {
     const br = horas => new Date(Date.now() + (horas - 3) * 3600000).toISOString().replace(/(\d+)-(\d+)-(\d+)T(\d+:\d+).*/, "$3/$2/$1 $4");
-    const parada = inicio => [agua({ man_situacao: 1, man_previsao_inicio: inicio, man_previsao_fim: br(60), man_normalizacao_previsao: null })];
+    const parada = inicio => [agua({ area: quadrado(...LOCAL.pontos[0]), man_situacao: 1, man_previsao_inicio: inicio, man_previsao_fim: br(60), man_normalizacao_previsao: null })];
     const ler = async () => { await limparCacheAgua(); await app.cicloAgua(); };
     fontes.sanepar = [];
     await ler();
@@ -348,7 +347,7 @@ test("ciclo de vida dos avisos", async t => {
   });
 
   async function limparCacheAgua() {
-    // O cache por endereço dura até dois minutos; o teste avança o relógio para vencê-lo.
+    // A leitura de cada cidade vale por alguns minutos; o teste não espera por isso.
     const { esquecerAgua } = await import("../servidor/coleta.js");
     esquecerAgua();
   }

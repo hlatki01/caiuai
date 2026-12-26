@@ -1,6 +1,7 @@
 // Decide o que avisar, guarda na fila e entrega. A fila vive no banco: sobrevive a reinícios.
 import { consulta, transacao, uma } from "./banco.js";
-import { atinge, energiaAberta, escopoDoLocal } from "./coleta.js";
+import { atinge, atingeAgua, bairroDaEnergia, energiaAberta } from "./coleta.js";
+import { distribuidora, empresaDa } from "./distribuidoras.js";
 import { bairroAproximado, acharMunicipio } from "./enderecos.js";
 import { enviarEmail, enviarPush, enviarWhatsapp, modeloEmail, publicUrl } from "./envio.js";
 import { ocorrenciasDoLocal, partesLocais } from "./estatisticas.js";
@@ -13,7 +14,6 @@ const HORA = 3600000;
 const ESPERAS = [60, 300, 900, 3600, 10800];
 /** O Google chega a responder 410 nos primeiros segundos de uma assinatura válida. Nova assim, a recusa não prova que ela acabou. */
 const ASSINATURA_NOVA = 10 * 60000;
-const SERVICOS = { energia: "Energia elétrica (Copel)", agua: "Água (Sanepar)" };
 
 /* ---------------------------------- Textos --------------------------------- */
 
@@ -40,10 +40,10 @@ function descrever(o) {
   const previsao = o.previsao ? ` Previsão de retorno: ${formatarQuando(o.previsao)}.` : " Sem previsão de retorno informada.";
   if (o.servico === "energia") {
     const tipo = o.programada ? "desligamento programado" : "falha de energia";
-    return `${SERVICOS.energia}: ${tipo} no bairro ${o.bairro}, ${o.consumidores ?? 0} consumidor(es), ${futuro ? "a partir de" : "desde"} ${inicio}.${previsao}`;
+    return `Energia elétrica (${empresaDa(o)}): ${tipo} no bairro ${o.bairro}, ${o.consumidores ?? 0} consumidor(es), ${futuro ? "a partir de" : "desde"} ${inicio}.${previsao}`;
   }
   const motivo = o.motivo ? ` Motivo: ${o.motivo.charAt(0) + o.motivo.slice(1).toLowerCase()}.` : "";
-  return `${SERVICOS.agua}: ${(SITUACAO_AGUA[o.situacao] || "interrupção registrada").toLowerCase()}.${motivo} Início: ${inicio}.${previsao}`;
+  return `Água (Sanepar): ${(SITUACAO_AGUA[o.situacao] || "interrupção registrada").toLowerCase()}.${motivo} Início: ${inicio}.${previsao}`;
 }
 
 /* --------------------------------- Mudanças -------------------------------- */
@@ -99,21 +99,21 @@ function lembreteDevido(o, prazos) {
 
 async function abertasDaInscricao(servico, s) {
   if (servico === "energia") {
-    const bairro = s.bairro || bairroAproximado(acharMunicipio(s.municipio), s.pontos);
+    const bairro = bairroDaEnergia(acharMunicipio(s.municipio), s.pontos, s.bairro);
     return energiaAberta().filter(o => atinge(o, s.municipio, s.pontos, bairro));
   }
-  return consulta(`select o.* from ocorrencias o join ocorrencia_locais l on l.ocorrencia_id = o.id
-    where l.escopo = $1 and l.fim is null and o.fim is null`, [escopoDoLocal(s.pontos)]);
+  return (await consulta("select * from ocorrencias where servico = 'agua' and municipio = $1 and fim is null", [s.municipio]))
+    .filter(o => atingeAgua(o, s.pontos, s.bairro));
 }
 
 /**
  * Compara a leitura que acabou de chegar com o último estado de cada inscrição.
- * `escopos` limita a água aos endereços lidos com sucesso: sem leitura não há conclusão.
+ * `cidades` limita a água às que foram lidas com sucesso: sem leitura não há conclusão.
  */
-export async function avaliar(servico, escopos = null) {
+export async function avaliar(servico, cidades = null) {
   const inscricoes = await consulta("select * from inscricoes where confirmado and ativo");
   for (const s of inscricoes) {
-    if (escopos && !escopos.has(escopoDoLocal(s.pontos))) continue;
+    if (cidades && !cidades.has(s.municipio)) continue;
     const atuais = await abertasDaInscricao(servico, s);
     await transacao(async q => {
       const [atual] = await q("select * from inscricoes where id = $1 and confirmado and ativo and revisao = $2 for update", [s.id, s.revisao]);
@@ -183,14 +183,16 @@ export async function gerarResumos(agora = new Date()) {
     and not exists (select 1 from avisos a where a.inscricao_id = s.id and a.chave = 'resumo|' || $2)`, [p.semana, p.dia]);
   for (const s of devidos) {
     const dias = s.resumo === "diario" ? 1 : 7;
-    const local = { municipio: s.municipio, pontos: s.pontos, bairro: s.bairro || bairroAproximado(acharMunicipio(s.municipio), s.pontos) };
+    const local = { municipio: s.municipio, pontos: s.pontos, bairro: bairroDaEnergia(acharMunicipio(s.municipio), s.pontos, s.bairro), bairroInformado: s.bairro };
+    const empresa = distribuidora(s.municipio);
     const linhas = [];
     for (const servico of ["energia", "agua"]) {
       const lista = await ocorrenciasDoLocal(servico, local, agora - dias * 24 * HORA, agora.getTime());
       const nome = servico === "energia" ? "Energia" : "Água";
       linhas.push(lista.length
         ? `${nome}: ${lista.length} ${lista.length === 1 ? "interrupção" : "interrupções"}${lista.some(o => !o.fim) ? ", com uma em andamento" : ""}.`
-        : `${nome}: nenhuma interrupção registrada.`);
+        : servico === "energia" && empresa && !empresa.lida ? `Energia: sem dados da ${empresa.nome}, que atende ${s.municipio}.`
+          : `${nome}: nenhuma interrupção registrada.`);
     }
     await enfileirar(consulta, s.id, { chave: `resumo|${p.dia}`, tipo: "resumo",
       titulo: dias === 1 ? "Resumo das últimas 24 horas" : "Resumo da semana", linhas });

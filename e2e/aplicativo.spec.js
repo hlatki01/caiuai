@@ -121,7 +121,7 @@ test.describe("com falta de energia", () => {
     await expect(page.getByText(/^Acompanhado desde/)).toBeVisible();
     await expect(page.getByText("Exige um dia de leitura")).toBeVisible();
     await page.getByLabel("Serviço", { exact: true }).selectOption("agua");
-    await expect(page.getByText(/Ainda não acompanhamos a água/)).toBeVisible();
+    await expect(page.getByText(/Ainda não há histórico da água|Exige um dia de leitura/)).toBeVisible();
     await acessivel(page, "resultado");
     await page.getByRole("button", { name: "Compartilhar" }).click();
     const imagem = page.getByRole("dialog").getByRole("img");
@@ -134,7 +134,7 @@ test.describe("com falta de energia", () => {
   test("painel e mapa do estado", async ({ page }, info) => {
     await page.goto("/");
     await expect(page.getByText("consumidores sem energia, em 1 interrupção de 1 município")).toBeVisible();
-    await expect(page.getByText("A Sanepar não informa o estado inteiro.")).toBeVisible();
+    await expect(page.getByText(/Cerca de 55 cidades têm serviço próprio de água/)).toBeVisible();
     await acessivel(page, "início");
     await page.getByRole("link", { name: "Abrir mapa" }).click();
     await expect(page.getByRole("heading", { name: "Mapa do Paraná" })).toBeVisible();

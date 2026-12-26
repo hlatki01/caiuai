@@ -7,7 +7,8 @@
 
 | Módulo | Cuida de |
 |---|---|
-| `fontes.js`, `coleta.js` | ler Copel e Sanepar e transformar as leituras em ocorrências com histórico |
+| `fontes.js`, `coleta.js` | ler Copel, Cocel e Sanepar e transformar as leituras em ocorrências com histórico |
+| `distribuidoras.js`, `malha.js` | empresa principal de cada cidade, limites dos municípios e contas de área |
 | `estatisticas.js`, `painel.js`, `paginas.js` | histórico do endereço, painel e mapa do estado, páginas públicas, ranking e SEO |
 | `avisos.js`, `envio.js` | decidir, enfileirar e entregar por e-mail, WhatsApp e Web Push |
 | `inscricoes.js`, `conta.js` | canais, preferências, conta opcional, exportação e exclusão de dados |
@@ -21,13 +22,15 @@
 - Uma ocorrência só encerra depois de faltar em duas leituras boas seguidas e, na energia, por 15 minutos: a Copel tira e devolve a mesma ocorrência. Se voltar em até 2 horas, é a mesma, e não uma nova. As telas mostram só o que está na lista agora.
 - Estatística só conta o tempo realmente lido (tabela `cobertura`). O ranking exige 7 dias e 80% do período.
 - A primeira leitura de um local só guarda a referência, sem avisar. Envio de resultado incerto não é repetido.
-- O nome da rua de quem consulta não aparece em mapa, cartão ou página pública. O ponto da água no mapa é o do bairro.
+- O nome da rua de quem consulta não aparece em mapa, cartão ou página pública, nem vai para a Sanepar. O ponto da água no mapa é o centro da área publicada por ela.
+- Cidade em que a maioria é de outra empresa sem leitura é "sem dados", e fica fora do ranking.
 
 ## Fontes
 - **Copel:** uma resposta cobre o estado. Leitura a cada 2 minutos. A maioria vem sem previsão de retorno.
-- **Sanepar:** só responde por endereço; a consulta do estado inteiro é recusada (403) e não tentamos contornar. Por isso a água só tem histórico nos endereços com aviso ativo, lidos a cada 10 minutos.
+- **Cocel:** Campo Largo e divisas, a cada 2 minutos, só por bairro. Ocorrência com 0 consumidores é ignorada, e painel parado há 2 horas vale como falha.
+- **Sanepar:** uma consulta por cidade, com a área de cada parada. A volta completa leva 30 minutos; cidade com aviso ativo ou parada aberta é lida a cada 10, e a que alguém abre, na hora (a resposta vale 5 minutos). Se ela recusar (403 ou 429), o rodízio para por uma hora.
 - **Internet:** nenhuma operadora publica dados abertos. Só relatos.
-- **População do ranking:** Censo 2022 do IBGE (tabela 4714). **Malha do mapa:** IBGE. **Fundo:** OpenStreetMap; `public/fundo` guarda cópias em cinza das 20 imagens do zoom 6.
+- **População do ranking:** Censo 2022 do IBGE (tabela 4714). **Malha do mapa:** IBGE; `servidor/malha_ibge.json` é a versão mais precisa, para as contas de área. **Fundo:** OpenStreetMap; `public/fundo` guarda cópias em cinza das 20 imagens do zoom 6.
 
 ## Identidade
 Um cookie aleatório identifica o navegador e o servidor guarda só o hash. A conta é opcional, por link no e-mail, e serve para levar locais e canais confirmados a outros aparelhos.

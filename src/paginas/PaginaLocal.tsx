@@ -16,20 +16,23 @@ function Energia({ d }: { d: DadosCidade }) {
   const [todas, setTodas] = useState(false);
   const agora = e.abertas.filter(o => !o.programada);
   const programadas = e.abertas.length - agora.length;
+  const nome = e.empresa?.nome ?? "Copel";
+  const semDados = e.empresa && !e.empresa.lida;
   return (
     <section aria-labelledby="energia" className="rounded-xl border border-border bg-card p-5">
       <h2 id="energia" className="flex items-center gap-2 text-lg font-semibold"><Zap size={18} style={{ color: "var(--energia)" }} /> Energia</h2>
-      {!e.ok ? <p className="mt-3 text-sm font-medium">A Copel ainda não respondeu. Isto não quer dizer que a energia está normal.</p> : <>
+      {semDados && <p className="mt-3 text-sm"><strong className="font-medium">Sem dados da {nome}</strong>, que atende a maioria dos moradores de {d.municipio}. Falta de energia: {e.empresa!.telefone}.{e.abertas.length > 0 && " Abaixo, só o que a Copel informa."}</p>}
+      {semDados && !e.abertas.length ? null : !e.ok ? <p className="mt-3 text-sm font-medium">A {nome} ainda não respondeu. Isto não quer dizer que a energia está normal.</p> : <>
         <p className="mt-3 text-sm">
-          {agora.length ? <><strong>{contar(agora.length, "interrupção", "interrupções")}</strong> em andamento, com {contar(agora.reduce((t, o) => t + o.consumidores, 0), "consumidor afetado", "consumidores afetados")}.</> : "Nenhuma interrupção em andamento registrada pela Copel."}
+          {agora.length ? <><strong>{contar(agora.length, "interrupção", "interrupções")}</strong> em andamento, com {contar(agora.reduce((t, o) => t + o.consumidores, 0), "consumidor afetado", "consumidores afetados")}.</> : `Nenhuma interrupção em andamento registrada pela ${semDados ? "Copel" : nome}.`}
           {programadas > 0 && ` ${contar(programadas, "programada", "programadas")}.`}
         </p>
-        <p className="mt-1 text-xs text-muted-foreground">{e.atual ? "Copel lida" : "Dados desatualizados, última leitura"} às {fmtHoraCurta(e.atualizadoEm)}</p>
+        <p className="mt-1 text-xs text-muted-foreground">{e.atual ? `${semDados ? "Copel" : nome} lida` : "Dados desatualizados, última leitura"} às {fmtHoraCurta(e.atualizadoEm)}</p>
         {e.abertas.length > 0 && (
           <ul className="mt-4 divide-y divide-border rounded-xl border border-border text-sm">
             {e.abertas.slice(0, todas ? undefined : 8).map(o => (
               <li key={o.id} className="space-y-1.5 px-4 py-3">
-                <p><a className={link} href={`/${d.slug}/${o.slug}`} onClick={aoNavegar}>{tituloBairro(o.bairro)}</a> <span className="text-muted-foreground">· {contar(o.consumidores, "consumidor", "consumidores")}{o.programada && " · programada"}</span></p>
+                <p>{o.slug ? <a className={link} href={`/${d.slug}/${o.slug}`} onClick={aoNavegar}>{tituloBairro(o.bairro)}</a> : <span className="font-medium">{tituloBairro(o.bairro)}</span>} <span className="text-muted-foreground">· {contar(o.consumidores, "consumidor", "consumidores")}{o.programada && " · programada"}</span></p>
                 <Andamento inicio={o.inicio} previsao={o.previsao} />
                 <LinhaDoTempo id={o.id} />
               </li>
@@ -90,7 +93,7 @@ export function PaginaLocal({ servico, cidade, bairro }: { servico?: Servico; ci
             <section aria-labelledby="agua" className="rounded-xl border border-border bg-card p-5 text-sm">
               <h2 id="agua" className="flex items-center gap-2 text-lg font-semibold"><Droplets size={18} style={{ color: "var(--agua)" }} /> Água</h2>
               {d.agua.length > 0 && <ul className="mt-3 space-y-3">{d.agua.map((a, i) => <li key={i}><p className="font-medium">{tituloBairro(a.bairro)}</p><Andamento inicio={a.inicio} previsao={a.previsao} /></li>)}</ul>}
-              <p className="mt-3 leading-relaxed text-muted-foreground">A Sanepar responde por endereço. {d.agua.length ? "Acima estão só os endereços acompanhados pelo CaiuAI." : "Consulte a sua rua para saber a situação da água."}</p>
+              <p className="mt-3 leading-relaxed text-muted-foreground">{d.aguaEm ? `${d.agua.length ? "" : "Nenhuma interrupção registrada pela Sanepar. "}Leitura às ${fmtHoraCurta(d.aguaEm)}. Não vale para quem recebe água de serviço municipal.` : `Ainda não lemos a água de ${d.municipio}. Isto não quer dizer que está normal.`}</p>
             </section>
           )}
           {(!servico || servico === "internet") && (
@@ -109,7 +112,7 @@ export function PaginaLocal({ servico, cidade, bairro }: { servico?: Servico; ci
                   .map(([k, v]) => <div key={k} className="flex justify-between gap-3"><dt className="text-muted-foreground">{k}</dt><dd className="font-medium">{v}</dd></div>)}
               </dl>
               <p className="mt-3 text-xs text-muted-foreground">Considera os {fmtDuracao(d.mes.monitoradoMs)} acompanhados pelo CaiuAI neste período.</p>
-            </> : <p className="mt-3 text-muted-foreground">Ainda não há leitura da Copel neste período.</p>}
+            </> : <p className="mt-3 text-muted-foreground">Sem leitura da {d.energia.empresa?.nome ?? "Copel"} neste período.</p>}
           </section>
         </div>
       </div>

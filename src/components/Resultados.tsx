@@ -118,10 +118,13 @@ function Esqueleto() {
 
 function CartaoEnergia({ energia, cidade, ehBairro }: { energia: Energia | null; cidade: string; ehBairro?: boolean }) {
   const icone = <Zap className="h-5 w-5" />;
+  const empresa = energia?.empresa;
+  const nome = empresa?.nome ?? "Copel";
+  const fonte = energia ? `Energia · ${nome}` : "Energia";
 
   if (!energia) {
     return (
-      <Cartao tom="neutro" fonte="Energia · Copel" titulo="Verificando interrupções" selo="..." icone={icone}>
+      <Cartao tom="neutro" fonte={fonte} titulo="Verificando interrupções" selo="..." icone={icone}>
         <Esqueleto />
       </Cartao>
     );
@@ -129,9 +132,9 @@ function CartaoEnergia({ energia, cidade, ehBairro }: { energia: Energia | null;
 
   if (!energia.ok) {
     return (
-      <Cartao tom="neutro" fonte="Energia · Copel" titulo="Não foi possível verificar agora" selo="Sem dados" icone={icone}>
+      <Cartao tom="neutro" fonte={fonte} titulo="Não foi possível verificar agora" selo="Sem dados" icone={icone}>
         <p className="rounded-xl border border-rose-500/25 bg-rose-500/10 px-3.5 py-3 text-rose-800 dark:border-rose-400/20 dark:text-rose-100">
-          {energia.erro ?? "A Copel não respondeu. Tente atualizar em instantes."}
+          {energia.erro ?? `A ${nome} não respondeu. Tente atualizar em instantes.`}
         </p>
       </Cartao>
     );
@@ -142,33 +145,45 @@ function CartaoEnergia({ energia, cidade, ehBairro }: { energia: Energia | null;
   const rodape = (
     <p className="text-xs leading-relaxed text-muted-foreground">
       {energia.erro ? <span className="text-amber-700 dark:text-amber-200/90">{energia.erro} </span> : null}
-      Consulta{atualizado ? ` às ${atualizado}` : ""} · Atualização a cada 15 min
+      {empresa && !ehBairro ? `Os avisos de energia ainda não funcionam por rua em ${cidade}. ` : ""}Consulta{atualizado ? ` às ${atualizado}` : ""} · Atualização a cada 15 min
     </p>
   );
 
+  const afetando = lista.filter((i) => i.afeta);
+
+  if (empresa && !empresa.lida && !afetando.length) {
+    return (
+      <Cartao tom="neutro" fonte={fonte} titulo="Não sabemos se há falta de energia aqui" selo="Sem dados" icone={icone}>
+        <p>
+          Em {cidade}, quase toda a energia é da {empresa.nome}, e ainda não lemos os dados dela. Os avisos de energia só valem para
+          quem é cliente da Copel.
+        </p>
+        <Linha chave={`Atendimento da ${empresa.nome}`} valor={<a className="underline" href={`tel:${empresa.telefone.replace(/\D/g, "")}`}>{empresa.telefone}</a>} />
+      </Cartao>
+    );
+  }
+
   if (!lista.length) {
     return (
-      <Cartao tom="ok" fonte="Energia · Copel" titulo="Sem interrupção registrada" selo="Normal" icone={icone}>
+      <Cartao tom="ok" fonte={fonte} titulo="Sem interrupção registrada" selo="Normal" icone={icone}>
 
         {rodape}
       </Cartao>
     );
   }
 
-  const afetando = lista.filter((i) => i.afeta);
-
   if (afetando.length) {
     const programada = afetando.every((i) => i.programada);
     return (
       <Cartao
         tom={programada ? "atencao" : "alerta"}
-        fonte="Energia · Copel"
+        fonte={fonte}
         titulo={programada ? "Desligamento programado na sua região" : "Falha de energia na sua região"}
         selo={programada ? "Programada" : "Atenção"}
         icone={programada ? <Clock className="h-5 w-5" /> : <TriangleAlert className="h-5 w-5" />}
       >
         <p>
-          A Copel informa interrupção em andamento que pode atingir {ehBairro ? "o seu bairro" : "a sua rua"}.
+          A {afetando[0].empresa ?? nome} informa interrupção em andamento que pode atingir {ehBairro ? "o seu bairro" : "a sua rua"}.
         </p>
         {afetando.map((i) => (
           <BlocoEnergia key={`${i.id}-${i.bairro}`} item={i} ehBairro={ehBairro} />
@@ -178,16 +193,19 @@ function CartaoEnergia({ energia, cidade, ehBairro }: { energia: Energia | null;
     );
   }
 
+  // A Cocel informa só o bairro, então não dá para dizer se a rua foi atingida.
+  const semLugar = !!empresa?.lida;
   return (
     <Cartao
-      tom="ok"
-      fonte="Energia · Copel"
-      titulo="Sem interrupção registrada"
-      selo="Normal"
-      icone={<CircleCheck className="h-5 w-5" />}
+      tom={semLugar ? "atencao" : "ok"}
+      fonte={fonte}
+      titulo={semLugar ? `Há interrupção em ${cidade}` : "Sem interrupção registrada"}
+      selo={semLugar ? "Confira o bairro" : "Normal"}
+      icone={semLugar ? <TriangleAlert className="h-5 w-5" /> : <CircleCheck className="h-5 w-5" />}
     >
-      <details>
-        <summary className="cursor-pointer text-sm font-medium text-blue-700 dark:text-blue-300">Outras interrupções em {cidade} ({lista.length})</summary>
+      {semLugar && <p>A {nome} informa só o bairro. Veja se o seu está na lista.</p>}
+      <details open={semLugar}>
+        <summary className="cursor-pointer text-sm font-medium text-blue-700 dark:text-blue-300">{semLugar ? "Interrupções" : "Outras interrupções"} em {cidade} ({lista.length})</summary>
         <ul className="mt-3 space-y-2">
         {lista.map((i) => (
           <li
@@ -266,7 +284,7 @@ function CartaoAgua({ agua }: { agua: Agua | null }) {
   const paradas = agua.paradas;
   const rodape = (
     <p className="text-xs leading-relaxed text-muted-foreground">
-      Consulta por localização · Atendimento 0800 200 0115
+      Não vale para quem recebe água de serviço municipal · Sanepar 0800 200 0115
     </p>
   );
 

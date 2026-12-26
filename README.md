@@ -10,13 +10,13 @@ Monitor de interrupções de energia, água e internet no Paraná, por rua ou ba
 
 Quando a luz ou a água acaba, a pessoa precisa saber três coisas: se é só na casa dela, desde quando e se há previsão de volta. Hoje isso é difícil:
 
-- **Cada serviço tem a sua fonte.** A Copel publica uma lista do estado, a Sanepar só responde por endereço e as operadoras de internet não publicam nada.
+- **Cada serviço tem a sua fonte.** A Copel publica uma lista do estado, a Sanepar responde por área, sete cidades são de outras empresas de energia e as operadoras de internet não publicam nada.
 - **As fontes só mostram o agora.** Encerrada a interrupção, o registro some, e o morador não tem como mostrar que a rua dele vive sem luz.
 - **Ninguém avisa.** É preciso lembrar de consultar, muitas vezes sem energia e com pouca bateria.
 
 ## O que o CaiuAI faz
 
-- **Consulta** por rua, bairro ou localização, juntando Copel, Sanepar e relatos de moradores.
+- **Consulta** por rua, bairro ou localização, juntando Copel, Cocel, Sanepar e relatos de moradores.
 - **Avisa** quando cai, quando a previsão muda e quando volta, com horário silencioso, pausa e escolha de eventos por local.
 - **Guarda o histórico** do endereço e mostra mapa do estado, página por cidade e bairro e ranking de municípios.
 - **Funciona sem conta** e, instalado no celular, mostra a última consulta mesmo sem conexão.
@@ -28,7 +28,8 @@ Quando a luz ou a água acaba, a pessoa precisa saber três coisas: se é só na
 ```mermaid
 flowchart TB
   Copel -->|a cada 2 min| Coleta
-  Sanepar -->|a cada 10 min| Coleta
+  Cocel -->|a cada 2 min| Coleta
+  Sanepar -->|por cidade, volta em 30 min| Coleta
   Coleta --> PG[(PostgreSQL<br/>histórico e fila)]
   Moradores -->|relatos| PG
   PG --> Site[Site e PWA]
@@ -53,7 +54,9 @@ Decisões que moldaram o código:
 
 ## Limites atuais
 
-- **Água:** a Sanepar recusa a consulta do estado inteiro. Só há histórico nos endereços com aviso ativo.
+- **Água:** cerca de 55 cidades têm serviço municipal, sem dados aqui. Não achamos a lista oficial delas, então o site avisa em todas.
+- **Energia:** em Guarapuava, Rio Negro, Coronel Vivida, Jacarezinho, Ribeirão Claro e Barra do Jacaré, a maioria é de outra empresa, que ainda não lemos. Elas aparecem como "sem dados".
+- **Campo Largo:** a Cocel informa só o bairro. Sem o nome do bairro, não dá para dizer se a rua foi atingida.
 - **Internet:** depende só de relatos.
 - **Histórico:** começou em 26/12/2026. O ranking exige 7 dias de coleta.
 
@@ -67,12 +70,12 @@ Decisões que moldaram o código:
 **Em estudo**
 - Exportar o histórico do endereço, para o morador anexar a uma reclamação.
 - API pública com os dados históricos de interrupções.
-- Cobertura de água por cidade, se a Sanepar abrir os dados.
-- Outras distribuidoras, além do Paraná.
+- Ler as outras empresas de energia que atendem o Paraná.
+- Outros estados.
 
 ## Rodar
 
-Exige Node 24 e Docker. Este modo lê a Copel e a Sanepar de verdade, simula todos os envios e apaga os dados ao parar:
+Exige Node 24 e Docker. Este modo lê a Copel, a Cocel e a Sanepar de verdade, simula todos os envios e apaga os dados ao parar:
 
 ```bash
 npm ci

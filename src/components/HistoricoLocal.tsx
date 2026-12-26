@@ -51,7 +51,7 @@ export function HistoricoLocal({ selecao }: { selecao: Selecao }) {
       <summary className="cursor-pointer px-5 py-4 text-sm font-semibold">Histórico oficial deste endereço</summary>
       <div className="px-5 pb-5 text-sm">
         <div className="flex flex-wrap items-center gap-2">
-          <select aria-label="Serviço" className={campo} value={servico} onChange={e => setServico(e.target.value as typeof servico)}><option value="energia">Energia · Copel</option><option value="agua">Água · Sanepar</option></select>
+          <select aria-label="Serviço" className={campo} value={servico} onChange={e => setServico(e.target.value as typeof servico)}><option value="energia">Energia</option><option value="agua">Água · Sanepar</option></select>
           <select aria-label="Período" className={campo} value={periodo} onChange={e => setPeriodo(e.target.value)}>{PERIODOS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select>
           {periodo === "datas" && <>
             <label>De <input type="date" className={campo} value={de} max={ate} onChange={e => setDe(e.target.value)} /></label>
@@ -63,8 +63,8 @@ export function HistoricoLocal({ selecao }: { selecao: Selecao }) {
           {erro ? <p role="alert">{erro}</p> : !dados ? <p className="text-muted-foreground">{periodo === "datas" && !de ? "Escolha a data inicial, de até 12 meses atrás." : "Carregando histórico…"}</p> : !dados.monitoradoDesde ? (
             <p className="leading-relaxed">
               {servico === "agua"
-                ? "Ainda não acompanhamos a água deste endereço. A Sanepar só responde por endereço, então o histórico começa quando alguém ativa os avisos para ele."
-                : "Não houve leitura da Copel neste período."}
+                ? "Ainda não há histórico da água desta cidade neste período. Ele começa com a primeira leitura."
+                : "Não houve leitura da empresa que atende esta cidade neste período."}
             </p>
           ) : (
             <>

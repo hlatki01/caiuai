@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { agua, energia, subir } from "./apoio.js";
+import { agua, energia, quadrado, subir } from "./apoio.js";
 
 const HORA = 3600000;
 const DIA = 24 * HORA;
@@ -10,14 +10,14 @@ test("coleta, histórico e estatísticas", async t => {
   t.after(() => s.fechar());
   const { api, app, consulta, fontes } = s;
   const { resumir, unir, sobreposicao, historico } = await import("../servidor/estatisticas.js");
-  const { horaCopelParaIso, horaSaneparParaIso } = await import("../servidor/fontes.js");
+  const { horaCopelParaIso, horaDeBrasiliaParaIso } = await import("../servidor/fontes.js");
   const CENTRO = { municipio: "Curitiba", pontos: [[-25.4, -49.2]], bairro: "CENTRO" };
   const url = `situacao?municipio=Curitiba&rua=Centro&bairro=Centro&pts=-25.4,-49.2`;
 
   await t.test("horários das fontes", () => {
     assert.equal(horaCopelParaIso("2026-12-26 08:00:00"), "2026-12-26T14:00:00.000Z");
-    assert.equal(horaSaneparParaIso("26/12/2026 08:00"), "2026-12-26T11:00:00.000Z");
-    assert.equal(horaSaneparParaIso(""), null);
+    assert.equal(horaDeBrasiliaParaIso("26/12/2026 08:00"), "2026-12-26T11:00:00.000Z");
+    assert.equal(horaDeBrasiliaParaIso(""), null);
     assert.equal(horaCopelParaIso("amanhã"), null);
   });
 
@@ -140,20 +140,72 @@ test("coleta, histórico e estatísticas", async t => {
     assert.equal((await pela("de=2026-13-01&ate=x")).status, 400);
   });
 
-  await t.test("água é acompanhada só onde há aviso, e deixa de contar quando ele sai", async () => {
-    const { esquecerAgua } = await import("../servidor/coleta.js");
-    fontes.sanepar = [agua()];
-    await app.cicloAgua();
-    assert.equal((await consulta("select 1 from ocorrencias where servico = 'agua'")).length, 0);
-    await consulta(`insert into inscricoes (id, canal, destino, chave_rua, tipo_local, municipio, rua, pontos, ativo, confirmado)
-      values (gen_random_uuid(), 'email', 'a@example.org', 'CURITIBA|rua|X', 'rua', 'Curitiba', 'X', '[[-25.4,-49.2]]', true, true)`);
+  await t.test("água é lida por cidade, em rodízio, e o endereço é conferido pela área", async () => {
+    const { esquecerAgua, cidadesComAgua } = await import("../servidor/coleta.js");
+    const ler = async () => { esquecerAgua(); await app.cicloAgua(); };
+    const abertas = () => consulta("select municipio, bairro, ausente_desde from ocorrencias where servico = 'agua' and fim is null order by municipio");
+    const naRua = async (lat, lon) => { const a = (await api(`situacao?municipio=Curitiba&rua=X&pts=${lat},${lon}`)).corpo.agua; assert.equal(a.paradas[0]?.area, undefined); return a.paradas.length; };
+    // Duas áreas sobrepostas da mesma parada: quem está nas duas continua atingido.
+    fontes.sanepar = [agua({ area: quadrado(-25.4, -49.2) }), agua({ man_protocolo: 2, area: quadrado(-25.4, -49.2, 0.002) })];
     esquecerAgua();
-    await app.cicloAgua();
-    assert.equal((await consulta("select 1 from ocorrencias where servico = 'agua' and fim is null")).length, 1);
-    assert.equal((await consulta("select 1 from cobertura where fonte = 'sanepar'")).length, 1);
-    await consulta("delete from inscricoes");
-    await app.cicloAgua();
-    const [o] = await consulta("select fim, fim_impreciso from ocorrencias where servico = 'agua'");
-    assert.ok(o.fim && o.fim_impreciso);
+    assert.deepEqual([await naRua(-25.4, -49.2), await naRua(-25.41, -49.2)], [1, 0]);
+    assert.equal((await abertas()).length, 1, "a consulta de uma cidade já alimenta o histórico, sem aviso ativo");
+    assert.equal((await api("historico?servico=agua&municipio=Curitiba&rua=X&pts=-25.4,-49.2")).corpo.quantidade, 1);
+    assert.equal((await api("historico?servico=agua&municipio=Curitiba&rua=X&pts=-25.41,-49.2")).corpo.quantidade, 0);
+    for (let i = 0; i < 3; i++) await ler();
+    assert.equal(cidadesComAgua(), 399, "três ciclos leem o estado todo");
+    assert.equal((await abertas()).length, 1, "a parada não se repete nas cidades vizinhas");
+    fontes.sanepar = "fora";
+    await ler(); await ler();
+    assert.equal((await abertas())[0].ausente_desde, null, "fonte fora do ar não é ausência");
+    fontes.sanepar = [];
+    esquecerAgua();
+    await app.cicloAgua(); await app.cicloAgua();
+    assert.equal((await abertas()).length, 1, "a mesma resposta não conta como duas ausências");
+    await ler();
+    assert.equal((await abertas()).length, 0);
+  });
+
+  await t.test("se a Sanepar recusa, o rodízio para e só o que é urgente segue", async t => {
+    const { coletarAgua, esquecerAgua } = await import("../servidor/coleta.js");
+    esquecerAgua();
+    const simulado = globalThis.fetch;
+    t.after(() => { globalThis.fetch = simulado; esquecerAgua(); });
+    let pedidos = 0;
+    globalThis.fetch = async () => { pedidos++; return new Response("", { status: 403 }); };
+    assert.equal((await coletarAgua()).size, 0);
+    assert.ok(pedidos <= 3, `${pedidos} pedidos`);
+    pedidos = 0;
+    await coletarAgua();
+    assert.equal(pedidos, 0);
+  });
+
+  await t.test("a Cocel entra em Campo Largo, por bairro, e não se mistura com a Copel", async () => {
+    const o = (extra = {}) => ({ NumeroOcorrencia: "1/26", Municipio: "Campo Largo", Bairro: "Centro", DataSolicitacao: "26/12/2026 08:57:00", Tipo: "Não Programada", Status: "Andamento", Consumidores: 12, ...extra });
+    const em = async q => (await api(`situacao?municipio=Campo Largo&${q}`)).corpo.energia;
+    fontes.copel = [energia({ id_ocorrencia: 50 })];
+    fontes.cocel = [o(), o({ NumeroOcorrencia: "2/26", Consumidores: 0 })];
+    await app.cicloEnergia();
+    const bairro = await em("rua=Centro&bairro=CENTRO&pts=-25.459,-49.529");
+    assert.equal(bairro.empresa.nome, "Cocel");
+    assert.deepEqual(bairro.interrupcoes.map(i => [i.empresa, i.consumidores, i.afeta]), [["Cocel", 12, true]], "sem consumidor atingido não é falta");
+    const rua = await em("rua=X&pts=-25.459,-49.529");
+    assert.deepEqual([rua.interrupcoes[0].afeta, rua.bairroAproximado], [false, null], "sem o bairro informado, não adivinha");
+    // Uma empresa fora do ar não encerra o que é dela, e a outra segue.
+    fontes.cocel = "fora"; fontes.copel = [];
+    await app.cicloEnergia(); await app.cicloEnergia();
+    assert.deepEqual((await consulta("select codigo from ocorrencias where servico = 'energia' and fim is null")).map(x => x.codigo), ["cocel-1/26"]);
+    fontes.cocel = [];
+    await app.cicloEnergia(); await app.cicloEnergia();
+    assert.equal((await em("rua=X&pts=-25.459,-49.529")).interrupcoes.length, 0);
+    const h = (await api("historico?municipio=Campo Largo&rua=Centro&bairro=CENTRO&pts=-25.459,-49.529")).corpo;
+    assert.ok(h.quantidade === 1 && h.monitoradoDesde);
+  });
+
+  await t.test("onde a principal é outra empresa sem dados, nada vira 'normal'", async () => {
+    const { corpo } = await api("situacao?municipio=Guarapuava&rua=X&pts=-25.39,-51.46");
+    assert.deepEqual([corpo.energia.empresa.nome, corpo.energia.empresa.lida], ["Energisa Sul-Sudeste", false]);
+    assert.equal((await api("historico?municipio=Guarapuava&rua=X&pts=-25.39,-51.46")).corpo.monitoradoDesde, null);
+    assert.equal((await api("situacao?municipio=Irati&rua=X&pts=-25.4672,-50.6511")).corpo.energia.empresa, null);
   });
 });

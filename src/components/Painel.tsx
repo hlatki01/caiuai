@@ -38,11 +38,11 @@ export function Painel() {
       </div>
       <div className="grid gap-3 sm:grid-cols-3">
         {!d ? [0, 1, 2].map(i => <div key={i} className="skeleton h-37" />) : <>
-          <Bloco icone={<Zap size={16} style={{ color: "var(--energia)" }} />} titulo="Energia · Copel" valor={e!.ok ? fmtNumero(e!.consumidores) : "Sem dados"}
+          <Bloco icone={<Zap size={16} style={{ color: "var(--energia)" }} />} titulo="Energia · Copel e Cocel" valor={e!.ok ? fmtNumero(e!.consumidores) : "Sem dados"}
             texto={!e!.ok ? "A Copel ainda não respondeu" : !e!.interrupcoes ? "Nenhuma interrupção registrada" : `${e!.consumidores === 1 ? "consumidor" : "consumidores"} sem energia, em ${contar(e!.interrupcoes, "interrupção", "interrupções")} de ${contar(e!.municipios, "município", "municípios")}`} nota={lida(e!.atualizadoEm, e!.atual)} />
-          <Bloco icone={<Droplets size={16} style={{ color: "var(--agua)" }} />} titulo="Água · Sanepar" valor={!a!.atualizadoEm || !a!.enderecos ? "Sem dados" : a!.interrupcoes ? fmtNumero(a!.interrupcoes) : "Nenhuma"}
-            texto={!a!.enderecos ? "Nenhum endereço acompanhado ainda" : `${a!.atualizadoEm && a!.interrupcoes < 2 ? "interrupção" : "interrupções"} ${a!.enderecos === 1 ? "no único endereço acompanhado" : `nos ${fmtNumero(a!.enderecos)} endereços acompanhados`}${a!.programadas ? `, mais ${contar(a!.programadas, "programada", "programadas")}` : ""}`}
-            nota={`${lida(a!.atualizadoEm, a!.atual)}. A Sanepar não informa o estado inteiro.`} />
+          <Bloco icone={<Droplets size={16} style={{ color: "var(--agua)" }} />} titulo="Água · Sanepar" valor={!a!.cidades ? "Sem dados" : a!.interrupcoes ? fmtNumero(a!.interrupcoes) : "Nenhuma"}
+            texto={!a!.cidades ? "Nenhuma cidade lida ainda" : `${a!.interrupcoes < 2 ? "interrupção" : "interrupções"} em ${contar(a!.cidades, "cidade lida", "cidades lidas")} de ${a!.total}${a!.programadas ? `, mais ${contar(a!.programadas, "programada", "programadas")}` : ""}`}
+            nota={`${lida(a!.atualizadoEm, a!.atual)}. Cerca de 55 cidades têm serviço próprio de água, sem dados aqui.`} />
           <Bloco icone={<Users size={16} />} titulo="Comunidade" valor={d.relatos24h ? fmtNumero(d.relatos24h) : "Nenhum"} texto={`${d.relatos24h < 2 ? "relato" : "relatos"} de moradores em 24 horas`} nota="Ainda sem confirmação oficial" />
         </>}
       </div>

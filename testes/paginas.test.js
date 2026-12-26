@@ -44,6 +44,9 @@ test("páginas públicas e ranking", async t => {
     assert.match(cidade.csp, /script-src 'self' https:\/\/static\.cloudflareinsights\.com 'sha256-/);
     assert.match((await abrir("/agua/irati")).html, /<h1>Falta de água em Irati<\/h1>/);
     assert.match((await abrir("/irati/centro")).html, /Centro, Irati/);
+    const outra = (await abrir("/guarapuava")).html;
+    assert.match(outra, /maioria recebe energia da Energisa Sul-Sudeste, que ainda não lemos: situação sem dados/);
+    assert.doesNotMatch(outra, /não registra interrupção de energia/);
   });
 
   await t.test("endereço inexistente responde 404 e fica fora dos buscadores", async () => {
@@ -75,7 +78,8 @@ test("páginas públicas e ranking", async t => {
     const r = await ranking(7);
     t.mock.timers.reset();
     assert.equal(r.disponivel, true);
-    assert.equal(r.cidades.length, 399);
+    assert.equal(r.cidades.length, 392);
+    assert.ok(!r.cidades.some(c => c.nome === "Guarapuava"), "sem dados não é boa posição");
     assert.equal(r.cidades[0].nome, "Irati");
     assert.equal(r.cidades[0].horas, 200);
     assert.equal(r.cidades[0].indice, 3.4);

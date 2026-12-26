@@ -29,11 +29,11 @@ const ESTATISTICAS = [
     Icone: Activity,
   },
   {
-    valor: 2,
+    valor: 3,
     texto: null as string | null,
     sufixo: "",
     rotulo: "fontes oficiais monitoradas",
-    contexto: "Copel + Sanepar",
+    contexto: "Copel, Cocel e Sanepar",
     Icone: ShieldCheck,
   },
 ];

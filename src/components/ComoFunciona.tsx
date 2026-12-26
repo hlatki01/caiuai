@@ -54,7 +54,7 @@ export function ComoFunciona() {
           />
           <BentoCard
             name="Água e esgoto (Sanepar)"
-            description="Paradas de abastecimento do mapa oficial da Sanepar que cruzam o ponto da sua rua: motivo, situação e previsão de normalização."
+            description="Paradas do mapa oficial da Sanepar, lidas por cidade e cruzadas com o ponto da sua rua: motivo, situação e previsão de normalização."
             href="https://www.sanepar.com.br/esta-sem-agua"
             cta="Ver mapa oficial"
             Icon={Droplets}
@@ -73,8 +73,8 @@ export function ComoFunciona() {
             <p className="font-medium text-foreground dark:text-slate-200">Transparência sobre os dados</p>
             <p className="leading-relaxed">
               A Copel divulga falhas por bairro. O bairro da sua rua é estimado pela proximidade com os bairros
-              cadastrados na própria base da Copel, e uma interrupção a até 600 m também é sinalizada. A Sanepar é
-              consultada pelo mapa oficial de manobras no ponto da rua. Se a luz ou a água acabou de cair, a
+              cadastrados na própria base da Copel, e uma interrupção a até 600 m também é sinalizada. O mapa
+              oficial de manobras da Sanepar é lido por cidade e cruzado com o ponto da rua. Se a luz ou a água acabou de cair, a
               concessionária pode levar alguns minutos para registrar a ocorrência.
             </p>
             <p className="leading-relaxed">

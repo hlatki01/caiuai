@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { agua, energia, subir } from "./apoio.js";
+import { agua, energia, quadrado, subir } from "./apoio.js";
 
 test("conta, painel e dados pessoais", async t => {
   const s = await subir("t_conta");
@@ -79,7 +79,7 @@ test("conta, painel e dados pessoais", async t => {
     assert.equal(antes.energia.ok, false);
     await new Promise(r => setTimeout(r, 0));
     fontes.copel = [energia(), energia({ id_ocorrencia: 2, municipio: "IRATI", bairro: "CENTRO", qtd_consumidores: 7 })];
-    fontes.sanepar = [agua()];
+    fontes.sanepar = [agua({ area: quadrado(-25.469, -50.653, 0.006) })];
     await consulta("update inscricoes set ativo = true");
     await app.cicloEnergia();
     await app.cicloAgua();
@@ -89,7 +89,7 @@ test("conta, painel e dados pessoais", async t => {
     const m = await mapaDoEstado();
     t.mock.timers.reset();
     assert.deepEqual([p.energia.interrupcoes, p.energia.consumidores, p.energia.municipios], [2, 17, 2]);
-    assert.deepEqual([p.agua.interrupcoes, p.agua.enderecos], [1, 1]);
+    assert.deepEqual([p.agua.interrupcoes, p.agua.cidades, p.agua.total], [1, 134, 399]);
     assert.equal(m.energia.itens.length, 2);
     assert.equal(m.agua.itens[0].bairro.length > 0, true);
     assert.doesNotMatch(JSON.stringify(m.agua), /-25\.4672|Rua A/);
