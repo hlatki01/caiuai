@@ -1,12 +1,13 @@
 *
 !Dockerfile
 !package.json
+!package-lock.json
 !server.js
 !provedores.js
 !verificar-provedores.js
+!servidor/
+!servidor/**
+!migracoes/
+!migracoes/**
 !dist/
 !dist/**
-!node_modules/
-node_modules/*
-!node_modules/nodemailer/
-!node_modules/nodemailer/**

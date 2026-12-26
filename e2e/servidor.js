@@ -1,50 +1,81 @@
-// Cada teste recebe um servidor próprio, em pasta descartável, sem o .env e com tudo simulado.
+// Cada teste recebe um servidor e um banco próprios, em pasta descartável, sem o .env e com tudo simulado.
 import fs from "node:fs";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { test as base } from "@playwright/test";
+import pg from "pg";
+import { apagarBanco, criarBanco } from "../testes/apoio.js";
 
 export { expect } from "@playwright/test";
 
 export const test = base.extend({
-  servidor: [async ({}, use, info) => {
+  /** O que as fontes respondem já na primeira leitura. */
+  cenarioInicial: [{}, { option: true }],
+  servidor: [async ({ cenarioInicial }, use, info) => {
     const porta = 3200 + info.parallelIndex;
+    const nome = `e2e_${info.parallelIndex}`;
     const pasta = path.resolve(`.teste-e2e-${info.parallelIndex}`);
     fs.rmSync(pasta, { recursive: true, force: true });
     fs.mkdirSync(path.join(pasta, "data"), { recursive: true });
-    for (const arq of ["package.json", "server.js", "provedores.js", "data/municipios_pr.json", "homologacao", "dist"]) {
+    for (const arq of ["package.json", "server.js", "provedores.js", "data/municipios_pr.json", "servidor", "migracoes", "homologacao", "dist"]) {
       fs.cpSync(arq, path.join(pasta, arq), { recursive: true });
     }
+    const gravarCenario = dados => {
+      const arquivo = path.join(pasta, "data/cenario.json");
+      fs.writeFileSync(arquivo + ".tmp", JSON.stringify(dados));
+      fs.renameSync(arquivo + ".tmp", arquivo);
+    };
+    gravarCenario(cenarioInicial);
+    const banco = await criarBanco(nome);
     const url = `http://127.0.0.1:${porta}`;
     const filho = spawn(process.execPath, ["--import", "./homologacao/simulador.js", "server.js"], {
       cwd: pasta, stdio: ["ignore", "pipe", "inherit"],
-      env: { ...process.env, PORT: String(porta), CAIUAI_HOST: "127.0.0.1", CAIUAI_TUNNEL: "",
-        PUBLIC_URL: url, INTERVALO_MS: "5000", FONTES_SIMULADAS: "1" },
+      env: { ...process.env, PORT: String(porta), CAIUAI_HOST: "127.0.0.1", CAIUAI_TUNNEL: "", PUBLIC_URL: url, DATABASE_URL: banco,
+        COLETA_ENERGIA_MS: "700", COLETA_AGUA_MS: "700", FONTES_SIMULADAS: "1" },
     });
+    const cliente = new pg.Client(banco);
     try {
       await new Promise((pronto, falhou) => {
         let saida = "";
-        filho.stdout.on("data", parte => { if ((saida += parte).includes("caiuai em ")) pronto(); });
+        filho.stdout.on("data", parte => { if ((saida += parte).includes("servidor_no_ar")) pronto(); });
         filho.once("exit", codigo => falhou(new Error(`Servidor encerrou (${codigo}): ${saida}`)));
       });
+      await cliente.connect();
       const envios = path.join(pasta, "data/envios-simulados.jsonl");
-      await use({
+      const saude = async () => (await fetch(`${url}/api/saude`)).json();
+      const servidor = {
         url,
-        cenario: dados => fs.writeFileSync(path.join(pasta, "data/cenario.json"), JSON.stringify(dados)),
-        envios: () => fs.existsSync(envios)
-          ? fs.readFileSync(envios, "utf8").trim().split("\n").map(l => JSON.parse(l)) : [],
-      });
+        sql: async (texto, valores) => (await cliente.query(texto, valores)).rows,
+        /** Muda as fontes e espera `leituras` novas leituras da Copel. */
+        async cenario(dados, leituras = 2) {
+          gravarCenario(dados);
+          await servidor.esperarLeituras(leituras);
+        },
+        async esperarLeituras(quantas) {
+          let ultima = (await saude()).fontes.find(f => f.fonte === "copel")?.ultima_tentativa;
+          for (let vistas = 0; vistas < quantas;) {
+            await new Promise(r => setTimeout(r, 100));
+            const atual = (await saude()).fontes.find(f => f.fonte === "copel")?.ultima_tentativa;
+            if (atual !== ultima) { ultima = atual; vistas++; }
+          }
+        },
+        envios: () => (fs.existsSync(envios) ? fs.readFileSync(envios, "utf8").trim().split("\n").map(l => JSON.parse(l)) : []),
+      };
+      await servidor.esperarLeituras(1);
+      await use(servidor);
     } finally {
+      await cliente.end().catch(() => {});
       if (filho.exitCode === null) {
         filho.kill();
         await once(filho, "exit");
       }
+      await apagarBanco(nome);
       fs.rmSync(pasta, { recursive: true, force: true, maxRetries: 5 });
     }
   }, { auto: true }],
   baseURL: async ({ servidor }, use) => use(servidor.url),
-  // Fontes do Google e mapas de fundo não fazem parte do que está sendo testado.
+  // Mapas de fundo não fazem parte do que está sendo testado.
   context: async ({ context, servidor }, use) => {
     await context.route(url => url.origin !== servidor.url, rota => rota.abort());
     await use(context);

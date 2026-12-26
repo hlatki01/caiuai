@@ -1,11 +1,12 @@
 // Carregado com `node --import` antes do server.js, somente em testes e homologação.
-// Nenhuma mensagem sai daqui: todo envio vai para data/envios-simulados.jsonl.
+// Nenhuma mensagem sai daqui: todo envio vai para o arquivo ENVIOS_SIMULADOS.
 // Com FONTES_SIMULADAS=1, Copel, Sanepar, Esri, Photon e ViaCEP também são simuladas,
 // e data/cenario.json escolhe o que elas respondem.
 import fs from "node:fs";
 import path from "node:path";
 
 const DADOS = path.resolve("data");
+const ENVIOS = process.env.ENVIOS_SIMULADOS || path.join(DADOS, "envios-simulados.jsonl");
 const fetchReal = globalThis.fetch;
 const soLeitura = new Set([
   "cdn.copel.com", "server.sanepar.com.br", "geocode.arcgis.com", "photon.komoot.io", "viacep.com.br",
@@ -67,7 +68,7 @@ globalThis.fetch = async (entrada, opcoes) => {
     const envio = corpo.number
       ? { canal: "whatsapp", para: corpo.number, texto: corpo.text }
       : { canal: "email", para: corpo.to[0], assunto: corpo.subject, texto: corpo.text, html: corpo.html };
-    fs.appendFileSync(path.join(DADOS, "envios-simulados.jsonl"), JSON.stringify(envio) + "\n");
+    fs.appendFileSync(ENVIOS, JSON.stringify(envio) + "\n");
     return Response.json({});
   }
   if (["127.0.0.1", "localhost"].includes(url.hostname)) return fetchReal(entrada, opcoes);

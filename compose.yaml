@@ -5,32 +5,76 @@ services:
     restart: unless-stopped
     init: true
     user: "1000:1000"
+    depends_on:
+      banco:
+        condition: service_healthy
     environment:
       NODE_ENV: production
       CAIUAI_HOST: 0.0.0.0
       CAIUAI_TUNNEL: "1"
+      BANCO_HOST: banco
+      BANCO_SENHA_ARQUIVO: /run/secrets/banco
     volumes:
-      - ./data:/app/data
+      - ./data:/app/data:ro
       - ./.env:/app/.env:ro
+      - ./segredos/banco:/run/secrets/banco:ro
     networks:
       - tunnel
       - evolution
+      - interna
     read_only: true
     cap_drop: [ALL]
     security_opt:
       - no-new-privileges:true
     mem_limit: 384m
     pids_limit: 100
+    # Tempo para terminar o envio em curso.
+    stop_grace_period: 15s
     logging:
       options:
         max-size: "5m"
         max-file: "3"
     healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/municipios?q=Irati').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/saude').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 30s
       timeout: 6s
-      start_period: 5s
+      start_period: 30s
+      start_interval: 2s
       retries: 3
+  banco:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    user: "70:70"
+    environment:
+      POSTGRES_USER: caiuai
+      POSTGRES_PASSWORD_FILE: /run/secrets/banco
+    volumes:
+      - banco:/var/lib/postgresql/data
+      - ./segredos/banco:/run/secrets/banco:ro
+    networks:
+      - interna
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /var/run/postgresql:uid=70,gid=70
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    shm_size: 128m
+    mem_limit: 512m
+    pids_limit: 150
+    logging:
+      options:
+        max-size: "5m"
+        max-file: "3"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U caiuai -h 127.0.0.1"]
+      interval: 10s
+      start_period: 60s
+      start_interval: 1s
+      retries: 5
+volumes:
+  banco:
 networks:
   tunnel:
     external: true
@@ -38,3 +82,6 @@ networks:
   evolution:
     external: true
     name: deploy_evolution
+  # Só o servidor alcança o banco.
+  interna:
+    internal: true

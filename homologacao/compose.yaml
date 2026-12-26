@@ -1,23 +1,26 @@
 # Homologação local: mesma imagem da produção, sem .env, sem as redes dela e sem envios reais.
-# Consulta a Copel e a Sanepar de verdade. Os dados somem quando o contêiner para.
+# Consulta a Copel e a Sanepar de verdade. Os dados somem quando os contêineres param.
 name: caiuai-homologacao
 services:
   caiuai:
     build: ..
     init: true
     user: "1000:1000"
+    depends_on:
+      banco:
+        condition: service_healthy
     command: ["node", "--import", "./homologacao/simulador.js", "server.js"]
     environment:
       CAIUAI_HOST: 0.0.0.0
       PUBLIC_URL: http://localhost:3100
-      INTERVALO_MS: "30000"
+      DATABASE_URL: postgres://postgres:homologacao@banco/postgres
+      ENVIOS_SIMULADOS: /tmp/envios-simulados.jsonl
     ports:
       - "127.0.0.1:3100:3000"
     volumes:
       - ./simulador.js:/app/homologacao/simulador.js:ro
       - ../data/municipios_pr.json:/app/data/municipios_pr.json:ro
-    tmpfs:
-      - /app/data:uid=1000,gid=1000,mode=0700
+    tmpfs: [/tmp]
     read_only: true
     cap_drop: [ALL]
     security_opt:
@@ -25,8 +28,17 @@ services:
     mem_limit: 384m
     pids_limit: 100
     healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/municipios?q=Irati').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/saude').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 5s
       timeout: 6s
-      start_period: 5s
+      start_period: 20s
       retries: 3
+  banco:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_PASSWORD: homologacao
+    tmpfs: [/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -h 127.0.0.1"]
+      interval: 1s
+      retries: 60

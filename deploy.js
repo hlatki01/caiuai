@@ -9,8 +9,8 @@ import path from "node:path";
 const SERVIDOR = "homelab";
 const APP = "/home/hlatki/caiuai";
 const SITE = "https://caiuai.guilhermeh.me";
-const ITENS = ["server.js", "provedores.js", "verificar-provedores.js", "package.json", "Dockerfile", ".dockerignore",
-  "compose.yaml", "dist", "node_modules/nodemailer"];
+const ITENS = ["server.js", "provedores.js", "verificar-provedores.js", "package.json", "package-lock.json",
+  "Dockerfile", ".dockerignore", "compose.yaml", "servidor", "migracoes", "dist"];
 
 function rodar(comando, args, { entrada, mostrar = true, shell = false } = {}) {
   return new Promise((ok, falhou) => {
@@ -29,7 +29,7 @@ function rodar(comando, args, { entrada, mostrar = true, shell = false } = {}) {
     });
   });
 }
-const npm = (...args) => rodar(args[0] === "playwright" ? "npx" : "npm", args, { shell: true });
+const npm = (...args) => rodar("npm", args, { shell: true });
 const ssh = (comando, entrada) => rodar("ssh", ["-o", "BatchMode=yes", SERVIDOR, comando], { entrada, mostrar: false });
 // Vai como arquivo: pela entrada padrão, o docker compose poderia consumir o resto do script.
 async function remoto(...args) {
@@ -53,6 +53,7 @@ async function conferirSite() {
     ["/api/municipios?q=Irati", async r => (await r.json()).municipios.some(m => m.nome === "Irati")],
     ["/api/mapa?municipio=Irati", async r => Array.isArray((await r.json()).pontos)],
     ["/api/situacao?municipio=Irati&rua=Centro&bairro=Centro&pts=-25.4672,-50.6511", async r => !!(await r.json()).energia],
+    ["/api/saude", async r => { const s = await r.json(); return s.ok && s.energiaAtual; }],
     ["/api/inscricoes/config", async r => { const c = await r.json(); return c.emailConfigurado && c.whatsappConfigurado; }],
   ];
   for (const [rota, confere] of testes) {
@@ -74,7 +75,7 @@ if ((await rodar("git", ["status", "--porcelain"], { mostrar: false })).trim()) 
 }
 const versao = (await rodar("git", ["describe", "--always", "--tags"], { mostrar: false })).trim();
 await Promise.all([npm("test"), npm("run", "typecheck"), npm("audit", "--omit=dev"), npm("run", "build")]);
-await npm("playwright", "test");
+await npm("run", "test:e2e");
 
 const manifesto = ITENS.flatMap(arquivos)
   .map(a => `${crypto.createHash("sha256").update(fs.readFileSync(a)).digest("hex")}  ${a}\n`).join("");

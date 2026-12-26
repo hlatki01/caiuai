@@ -17,7 +17,6 @@ import { Comunidade } from "@/components/Comunidade";
 import { Button } from "@/components/ui/button";
 import type { Agua, Energia, Interrupcao, Parada, Selecao, Situacao } from "@/lib/api";
 import {
-  fmtDataSanepar,
   fmtDistancia,
   fmtHoraCurta,
   fmtHoraIso,
@@ -310,9 +309,9 @@ function CartaoAgua({ agua }: { agua: Agua | null }) {
 
 function BlocoAgua({ parada }: { parada: Parada }) {
   const motivo = motivoLegivel(parada.motivo);
-  const inicio = fmtDataSanepar(parada.inicio);
-  const normalizacao = fmtDataSanepar(parada.normalizacao);
-  const fim = fmtDataSanepar(parada.fim);
+  const inicio = fmtHoraIso(parada.inicio);
+  const normalizacao = fmtHoraIso(parada.normalizacao);
+  const fim = fmtHoraIso(parada.fim);
   return (
     <div className="space-y-2 rounded-xl border border-border bg-muted/40 p-3.5 dark:border-white/10 dark:bg-black/25">
       <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-foreground/80 dark:text-slate-300">

@@ -34,18 +34,20 @@ test("busca por bairro com a cidade", async ({ page }) => {
 });
 
 test("falta de energia sem previsão informada", async ({ page, servidor }) => {
-  servidor.cenario({ copel: [FALTA_ENERGIA] });
+  await servidor.cenario({ copel: [FALTA_ENERGIA] });
   await consultarRua(page);
   await expect(page.getByText("Falha de energia na sua região")).toBeVisible();
   await expect(page.getByText("Sem previsão informada")).toBeVisible();
   await expect(page.getByText("Sem interrupção registrada")).toHaveCount(1);
 });
 
-test("fonte fora do ar nunca aparece como serviço normal", async ({ page, servidor }) => {
-  servidor.cenario({ copel: "fora", sanepar: "fora" });
-  await consultarRua(page);
-  await expect(page.getByText("Não foi possível verificar agora")).toHaveCount(2);
-  await expect(page.getByText("Sem interrupção registrada")).toHaveCount(0);
+test.describe("fontes fora do ar", () => {
+  test.use({ cenarioInicial: { copel: "fora", sanepar: "fora" } });
+  test("nunca aparecem como serviço normal", async ({ page }) => {
+    await consultarRua(page);
+    await expect(page.getByText("Não foi possível verificar agora")).toHaveCount(2);
+    await expect(page.getByText("Sem interrupção registrada")).toHaveCount(0);
+  });
 });
 
 test("consulta pela localização", async ({ page, context }) => {
@@ -69,7 +71,6 @@ test("salva o local, mantém após recarregar e remove", async ({ page }) => {
 });
 
 test("avisos: confirma, recebe falta e retorno sem repetir, pausa e cancela", async ({ page, servidor }) => {
-  test.setTimeout(75_000);
   await consultarRua(page);
   await page.getByText("Avisos por e-mail e WhatsApp").click();
   await page.getByLabel("E-mail", { exact: true }).fill("morador@example.org");
@@ -83,21 +84,20 @@ test("avisos: confirma, recebe falta e retorno sem repetir, pausa e cancela", as
   }
 
   const contar = trecho => servidor.envios().filter(e => `${e.assunto} ${e.texto}`.includes(trecho)).map(e => e.canal).sort();
-  // Dois ciclos: o primeiro só grava a referência.
-  await page.waitForTimeout(11_000);
+  // A primeira leitura só grava a referência.
+  await servidor.esperarLeituras(3);
   expect(servidor.envios()).toHaveLength(2);
-  servidor.cenario({ sanepar: [FALTA_AGUA] });
+  await servidor.cenario({ sanepar: [FALTA_AGUA] });
   await expect.poll(() => contar("Falha no abastecimento de água"), { timeout: 12_000 }).toEqual(["email", "whatsapp"]);
 
   // Sanepar fora do ar não pode virar "normalizada", nem a falta pode ser avisada de novo.
-  servidor.cenario({ sanepar: "fora" });
-  await page.waitForTimeout(11_000);
+  await servidor.cenario({ sanepar: "fora" }, 4);
   expect(servidor.envios()).toHaveLength(4);
 
   await page.goto("/");
   await page.getByRole("switch", { name: /^WhatsApp · Rua das Flores/ }).click();
   await expect(page.getByText(/Avisos desativados/)).toBeVisible();
-  servidor.cenario({});
+  await servidor.cenario({}, 3);
   await expect.poll(() => contar("Situação normalizada"), { timeout: 12_000 }).toEqual(["email"]);
 
   const cancelar = servidor.envios().at(-1).texto.match(/http\S+cancelar\?token=\w+/)[0];

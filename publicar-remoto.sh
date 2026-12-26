@@ -1,14 +1,16 @@
 #!/bin/bash
-# Executado no homelab por deploy.js. Nunca toca em data/ nem em .env, só faz cópia deles.
+# Executado no homelab por deploy.js. Nunca altera data/, .env nem o banco, só faz cópia deles.
 # uso: publicar-remoto.sh publicar|reverter <pasta do app> [pasta com a nova versão]
 set -euo pipefail
 ACAO=$1 APP=$2 NOVA=${3:-}
 COPIAS="$APP-copias"
-ITENS=(server.js provedores.js verificar-provedores.js package.json Dockerfile .dockerignore compose.yaml dist node_modules .versao .manifesto)
+ITENS=(server.js provedores.js verificar-provedores.js package.json package-lock.json Dockerfile .dockerignore compose.yaml servidor migracoes dist node_modules .versao .manifesto)
 
-imagem() { (cd "$APP" && docker compose config --images | head -1); }
+imagem() { echo "$(cd "$APP" && docker compose config --format json | sed -n 's/^ *"name": "\([^"]*\)",*$/\1/p' | head -1)-caiuai"; }
+banco() { (cd "$APP" && docker compose exec -T banco "$@"); }
+tem_banco() { (cd "$APP" && docker compose ps --services --status running 2>/dev/null | grep -qx banco); }
 subir() { (cd "$APP" && docker compose up -d --no-build --wait --wait-timeout 120); }
-inscricoes() { grep -c '"id"' "$APP/data/inscricoes.json" 2>/dev/null || true; }
+inscricoes() { if tem_banco; then banco psql -U caiuai -Atc 'select count(*) from inscricoes where confirmado'; else grep -c '"confirmado": true' "$APP/data/inscricoes.json" || true; fi; }
 limpar() { (cd "$APP" && rm -rf -- "${ITENS[@]}"); }
 
 restaurar() {
@@ -36,12 +38,22 @@ for i in "${ITENS[@]}"; do [ ! -e "$APP/$i" ] || existentes+=("$i"); done
 tar czf "$COPIA/app.tar.gz" -C "$APP" "${existentes[@]}"
 tar czf "$COPIA/dados.tar.gz" -C "$APP" data .env
 tar tzf "$COPIA/dados.tar.gz" >/dev/null
+if tem_banco; then
+  banco pg_dump -U caiuai -Fc caiuai > "$COPIA/banco.dump"
+  banco pg_restore -l < "$COPIA/banco.dump" >/dev/null
+fi
 IMG=$(imagem)
 docker tag "$IMG:latest" "$IMG:copia-$(basename "$COPIA")"
 echo "$COPIA" > "$COPIAS/ultima"
 echo "Cópia de segurança: $COPIA"
 
 ANTES=$(inscricoes)
+# Senha do banco: criada uma vez, nunca sai do servidor. O contêiner do banco usa outro usuário e precisa ler.
+if [ ! -s "$APP/segredos/banco" ]; then
+  mkdir -p "$APP/segredos"
+  head -c 32 /dev/urandom | base64 | tr -d "/+=\n" > "$APP/segredos/banco"
+  chmod 700 "$APP/segredos"; chmod 644 "$APP/segredos/banco"
+fi
 # A imagem é montada antes de mexer no que está no ar.
 if ! (cd "$NOVA" && docker compose build --quiet); then
   docker tag "$IMG:copia-$(basename "$COPIA")" "$IMG:latest"
@@ -54,4 +66,4 @@ if ! { limpar && cp -a "$NOVA/." "$APP/" && subir; }; then
   restaurar "$COPIA" >&2
   exit 1
 fi
-echo "Contêiner saudável. Inscrições: $ANTES antes, $(inscricoes) depois."
+echo "Contêiner saudável. Inscrições confirmadas: $ANTES antes, $(inscricoes) depois."

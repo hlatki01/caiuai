@@ -22,13 +22,6 @@ export function fmtHoraCurta(iso: string | null | undefined): string | null {
   return fmtHoraMin.format(d);
 }
 
-/** A Sanepar envia "dd/mm/aaaa hh:mm" no horário local. */
-export function fmtDataSanepar(txt: string | null | undefined): string | null {
-  if (!txt) return null;
-  const m = /^(\d{2}\/\d{2})\/\d{4}\s+(\d{2}:\d{2})/.exec(String(txt).trim());
-  return m ? `${m[1]} às ${m[2]}` : String(txt);
-}
-
 export function fmtNumero(n: number): string {
   return new Intl.NumberFormat("pt-BR").format(n);
 }
