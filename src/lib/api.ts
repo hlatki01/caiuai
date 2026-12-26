@@ -382,5 +382,22 @@ export type DadosMapaEstado = {
 };
 export const buscarMapaEstado = (signal?: AbortSignal) => getJson<DadosMapaEstado>("/api/mapa-estado", signal);
 
+export type DadosCidade = {
+  municipio: string; slug: string; bairro: { nome: string; slug: string; ponto: [number, number] } | null;
+  energia: { ok: boolean; atual: boolean; atualizadoEm: string | null; abertas: { id: number; bairro: string; slug: string; consumidores: number; inicio: string; previsao: string | null; equipe: string | null; programada: boolean }[] };
+  agua: { bairro: string; inicio: string; previsao: string | null; situacao: number; motivo: string | null }[];
+  radar: AlertaRadar[]; relatos24h: number;
+  mes: { quantidade: number; mediaMs: number | null; maiorMs: number | null; monitoradoMs: number };
+  bairros: { nome: string; slug: string; registros: number }[];
+};
+export const buscarCidade = (cidade: string, bairro?: string, signal?: AbortSignal) =>
+  getJson<DadosCidade>(`/api/cidade?${new URLSearchParams({ cidade, ...(bairro && { bairro }) })}`, signal);
+
+export type DadosRanking = {
+  dias: number; disponivel: boolean; monitoradoMs: number; exigidoMs: number;
+  cidades: { nome: string; slug: string; populacao: number; interrupcoes: number; programadas: number; horas: number; indice: number }[];
+};
+export const buscarRanking = (dias: number, signal?: AbortSignal) => getJson<DadosRanking>(`/api/ranking?dias=${dias}`, signal);
+
 export const buscarOperadoras = () => getJson<{ operadoras: { id: string; nome: string }[] }>("/api/operadoras").then(r => r.operadoras);
 export const sugerirOperadora = (nome: string) => postJson<{ ok: true }>("/api/operadoras", { nome });

@@ -3,21 +3,8 @@ import { consulta, uma } from "./banco.js";
 import { energiaAberta, energiaAtual, energiaAtualizadaEm } from "./coleta.js";
 import { radarAberto, VALIDADE_RELATO } from "./comunidade.js";
 import { MUNICIPIOS } from "./enderecos.js";
-import { compacto } from "./util.js";
+import { compacto, memorizar } from "./util.js";
 
-/** Guarda o resultado por alguns segundos: a página inicial é a mais visitada. */
-function memorizar(ms, montar) {
-  let em = 0;
-  let valor;
-  return () => {
-    if (Date.now() - em > ms) {
-      em = Date.now();
-      valor = montar();
-      valor.catch(() => { em = 0; });
-    }
-    return valor;
-  };
-}
 const VALIDADE = Number(process.env.COLETA_ENERGIA_MS) ? 200 : 20_000;
 
 const emCurso = o => new Date(o.inicio) <= new Date();

@@ -9,9 +9,10 @@ import * as conta from "./conta.js";
 import { acharMunicipio, bairroAproximado, buscarLocais, buscarMunicipios, geocodificarEsri, localizacao, normalizarPontos } from "./enderecos.js";
 import { emailConfigurado, publicUrl, whatsappConfigurado } from "./envio.js";
 import { historico } from "./estatisticas.js";
-import { controle, excedeuLimite, ipDe, lerCorpoJson, noTunel, responderJson, servirArquivo } from "./http.js";
+import { controle, excedeuLimite, ipDe, lerCorpoJson, noTunel, responder, responderJson, servirArquivo } from "./http.js";
 import { importarJson } from "./importar.js";
 import * as inscricoes from "./inscricoes.js";
+import { dadosDaCidade, mapaDoSite, ranking, robots, servirPagina } from "./paginas.js";
 import { mapaDoEstado, painel } from "./painel.js";
 import { responderHtml } from "./telas.js";
 import { registrar, repetir } from "./util.js";
@@ -97,6 +98,11 @@ const rotas = {
 
   "GET /api/painel": async () => ok(await painel()),
   "GET /api/mapa-estado": async () => ok(await mapaDoEstado()),
+  "GET /api/cidade": async ({ q }) => {
+    const d = await dadosDaCidade(q.get("cidade") || "", q.get("bairro"));
+    return d ? ok(d) : { status: 404, erro: "Cidade ou bairro não encontrado no Paraná." };
+  },
+  "GET /api/ranking": async ({ q }) => ok(await ranking(q.get("dias"))),
   "GET /api/mapa": async ({ q }) => {
     const m = acharMunicipio(q.get("municipio"));
     return m ? ok(await comunidade.mapaMunicipio(m)) : invalido("Município inválido.");
@@ -223,7 +229,10 @@ async function atender(req, res) {
 
   if (!rota.startsWith("/api/")) {
     if (!["GET", "HEAD"].includes(req.method)) return responderJson(req, res, 405, { erro: "Método não permitido." });
-    return servirArquivo(req, res, path.extname(rota) ? decodeURIComponent(rota).slice(1) : "index.html");
+    if (rota === "/robots.txt") return responder(req, res, 200, "text/plain; charset=utf-8", robots());
+    if (rota === "/sitemap.xml") return responder(req, res, 200, "application/xml; charset=utf-8", await mapaDoSite());
+    if (!path.extname(rota) || rota === "/index.html") return servirPagina(req, res, rota === "/index.html" ? "/" : rota);
+    return servirArquivo(req, res, decodeURIComponent(rota).slice(1));
   }
 
   if (noTunel() && limitado(req, rota)) return responderJson(req, res, 429, { erro: "Muitas solicitações. Aguarde e tente novamente." });
@@ -241,7 +250,8 @@ async function atender(req, res) {
   if (req.method === "POST") {
     if (req.headers["content-type"]?.split(";")[0] !== "application/json") return responderJson(req, res, 415, { erro: "Envie os dados em JSON." });
     try {
-      dados = await lerCorpoJson(req);
+      // Só a lista de locais da conta passa de poucos campos.
+      dados = await lerCorpoJson(req, rota === "/api/conta/locais" ? 131072 : undefined);
     } catch {
       return responderJson(req, res, 400, { erro: "Dados inválidos." });
     }

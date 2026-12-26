@@ -1,0 +1,33 @@
+import AxeBuilder from "@axe-core/playwright";
+import { test, expect } from "./servidor.js";
+
+const falta = (id, bairro) => ({ id_ocorrencia: id, municipio: "Irati", bairro, latitude: -25.4672, longitude: -50.6511,
+  qtd_consumidores: 42, data_inicio: "2026-12-25 08:00:00", previsao_restabelecimento: null, status_equipe: null, eh_programada: false });
+test.use({ cenarioInicial: { copel: [falta(1, "CENTRO")] } });
+
+test("páginas de cidade, bairro e ranking", async ({ page }, info) => {
+  const erros = [];
+  page.on("console", m => { if (m.type() === "error" && !/ERR_FAILED|Failed to load resource|tile\.openstreetmap|NetworkError|access control/i.test(m.text())) erros.push(m.text()); });
+  page.on("pageerror", e => erros.push(e.message));
+  for (const [rota, titulo] of [["/irati", "Energia e água em Irati"], ["/energia/irati", "Falta de energia em Irati"], ["/ranking", "Ranking de interrupções de energia"]]) {
+    await page.goto(rota);
+    await expect(page.getByRole("heading", { level: 1, name: titulo })).toBeVisible();
+    await expect(page.getByText(/Calculando/)).toHaveCount(0);
+    const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+    expect(violations.map(v => `${rota}: ${v.id} ${v.nodes.slice(0, 3).map(n => `${n.target} ${n.failureSummary}`).join(" | ")}`)).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    await page.screenshot({ path: `test-results/pagina${rota.replaceAll("/", "-")}-${info.project.name}.png`, fullPage: true });
+  }
+  await expect(page.getByText("Ainda não há leitura suficiente para comparar cidades")).toBeVisible();
+  await page.goto("/irati");
+  await page.locator("#bairros ~ ul").getByRole("link", { name: /^Centro/ }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Energia e água em Centro, Irati" })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole("heading", { level: 1, name: "Energia e água em Irati" })).toBeVisible();
+  await page.goForward();
+  await page.getByRole("button", { name: "Consultar e receber avisos" }).click();
+  await expect(page.getByRole("heading", { level: 2, name: "Bairro Centro" })).toBeVisible();
+  await page.goto("/cidade-que-nao-existe");
+  await expect(page.getByRole("heading", { name: "Não encontramos esta página" })).toBeVisible();
+  expect(erros).toEqual([]);
+});

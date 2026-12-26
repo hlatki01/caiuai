@@ -104,7 +104,7 @@ export function excedeuLimite(req, grupo, maximo, segundos) {
 const MIME = {
   ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8",
   ".json": "application/json; charset=utf-8", ".webmanifest": "application/manifest+json; charset=utf-8",
-  ".svg": "image/svg+xml", ".ico": "image/x-icon", ".png": "image/png", ".webp": "image/webp", ".woff2": "font/woff2",
+  ".svg": "image/svg+xml", ".ico": "image/x-icon", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".woff2": "font/woff2",
   ".txt": "text/plain; charset=utf-8",
 };
 const COMPRIMIVEL = new Set([".html", ".css", ".js", ".json", ".webmanifest", ".svg", ".txt"]);

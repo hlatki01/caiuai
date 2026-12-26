@@ -4,7 +4,7 @@ const ARQUIVOS = [/*__ARQUIVOS__*/];
 const APP = `app-${VERSAO}`;
 const DADOS = "dados";
 // Só leituras públicas. Avisos, conta, confirmações e administração nunca são guardados.
-const GUARDAR = ["/api/situacao", "/api/painel", "/api/mapa-estado", "/api/historico"];
+const GUARDAR = ["/api/situacao", "/api/painel", "/api/mapa-estado", "/api/historico", "/api/cidade", "/api/ranking"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(APP).then(c => c.addAll(["/", "/logo.svg", "/manifest.webmanifest", ...ARQUIVOS])));

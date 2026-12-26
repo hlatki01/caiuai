@@ -65,3 +65,17 @@ export function inteiroDoAmbiente(nome, padrao, minimo) {
   const n = Number(process.env[nome]);
   return Number.isFinite(n) && n >= minimo ? n : padrao;
 }
+
+/** Guarda o resultado por alguns segundos. */
+export function memorizar(ms, montar) {
+  let em = 0;
+  let valor;
+  return () => {
+    if (!valor || Date.now() - em > ms) {
+      em = Date.now();
+      valor = montar();
+      valor.catch(() => { valor = null; });
+    }
+    return valor;
+  };
+}

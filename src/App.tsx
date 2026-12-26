@@ -5,8 +5,13 @@ import { Footer } from "@/components/Footer";
 import { Navbar } from "@/components/Navbar";
 import { lerRota, useEndereco } from "@/lib/rota";
 import { Inicio } from "@/paginas/Inicio";
+import { PaginaLocal } from "@/paginas/PaginaLocal";
 
 const MapaEstado = lazy(() => import("@/paginas/MapaEstado"));
+const Ranking = lazy(() => import("@/paginas/Ranking"));
+
+const TITULOS = { inicio: "CaiuAI — Energia e água no Paraná", mapa: "Mapa de falta de energia no Paraná agora | CaiuAI", ranking: "Ranking de interrupções de energia por município | CaiuAI",
+  privacidade: "Política de privacidade | CaiuAI", termos: "Termos de uso | CaiuAI", admin: "Administração | CaiuAI" };
 
 function VoltarAoTopo() {
   const [visivel, setVisivel] = useState(false);
@@ -33,13 +38,16 @@ export default function App() {
   const endereco = useEndereco();
   const [caminho, busca = ""] = endereco.split("?");
   const rota = lerRota(caminho);
+  // A página de cidade põe o próprio título quando os dados chegam.
+  useEffect(() => { if (rota.pagina !== "local") document.title = TITULOS[rota.pagina]; }, [rota.pagina]);
   return (
     <div className="relative flex min-h-screen flex-col bg-background text-foreground">
       <Navbar caminho={caminho} />
       <FaixaApp />
       <main id="conteudo" tabIndex={-1} className="flex-1 outline-none">
         <Suspense fallback={<p className="mx-auto max-w-6xl px-4 py-10 sm:px-8">Carregando…</p>}>
-          {rota.pagina === "mapa" ? <MapaEstado /> : <Inicio busca={busca} />}
+          {rota.pagina === "mapa" ? <MapaEstado /> : rota.pagina === "ranking" ? <Ranking />
+            : rota.pagina === "local" ? <PaginaLocal servico={rota.servico} cidade={rota.cidade} bairro={rota.bairro} /> : <Inicio busca={busca} />}
         </Suspense>
       </main>
       <Footer />
