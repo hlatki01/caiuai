@@ -1,10 +1,9 @@
 import { useState, type FormEvent } from "react";
-import { ArrowDown, ArrowUp, Bell, BellOff, BellRing, Briefcase, Building2, Copy, GraduationCap, House, Mail, Monitor, MessageCircle, MapPin, Pencil, Send, SlidersHorizontal, Star, Users, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Bell, BellOff, BellRing, Briefcase, Building2, Copy, GraduationCap, House, Mail, Monitor, MessageCircle, MapPin, Pencil, SlidersHorizontal, Star, Users, X } from "lucide-react";
 import { Conta } from "@/components/Conta";
 import { Dialogo } from "@/components/Dialogo";
 import { ConviteInstalar } from "@/components/FaixaApp";
 import { Preferencias } from "@/components/Preferencias";
-import { testarCanal, type Canal } from "@/lib/api";
 import { fmtHoraIso } from "@/lib/format";
 import { ICONES, rotuloLocal, selecaoDeLocal, type Icone, type LocalSalvo } from "@/lib/locais";
 import type { Locais } from "@/lib/useLocais";
@@ -53,8 +52,6 @@ export function Notificacoes({ L, onAbrirLocal, onRemoverLocal }: { L: Locais; o
   const [editando, setEditando] = useState<string | null>(null);
   const [ajustando, setAjustando] = useState<string | null>(null);
   const [filtro, setFiltro] = useState("");
-  const [avisoTeste, setAvisoTeste] = useState("");
-  const aviso = avisoTeste || L.aviso;
   const concedida = perm === "concedida";
   const bloqueada = perm === "negado" || perm === "indisponivel";
   // Favoritos primeiro, na ordem escolhida pela pessoa.
@@ -70,16 +67,6 @@ export function Notificacoes({ L, onAbrirLocal, onRemoverLocal }: { L: Locais; o
     if (!outro || !!outro.favorito !== !!l.favorito) return;
     L.mudarLista(ordenados.map(x => (x === l ? outro : x === outro ? l : x)));
   }
-  async function testar(l: LocalSalvo, canal: Canal) {
-    setAvisoTeste("Enviando o teste…");
-    try {
-      await testarCanal(selecaoDeLocal(l), canal);
-      setAvisoTeste(`Teste enviado por ${canal}. Se não chegar em alguns minutos, confira o sino no topo da página.`);
-    } catch (e) {
-      setAvisoTeste(e instanceof Error ? e.message : "Não foi possível enviar o teste.");
-    }
-  }
-
   const statusTexto = qtdLigados
     ? `Notificações ativas para ${qtdLigados} ${qtdLigados === 1 ? "local" : "locais"}.`
     : "Alertas de falta de energia e água";
@@ -130,7 +117,7 @@ export function Notificacoes({ L, onAbrirLocal, onRemoverLocal }: { L: Locais; o
           </div>
 
           <div className="mt-5 border-t border-border pt-4 dark:border-white/8">
-            {aviso && <p role="status" className="mb-3 text-sm font-medium">{aviso}</p>}
+            {L.aviso && <p role="status" className="mb-3 text-sm font-medium">{L.aviso}</p>}
             {todos.length > 1 && (
               <div className="mb-3 flex flex-wrap items-center gap-2">
                 {todos.length > 3 && <input type="search" aria-label="Buscar nos meus locais" placeholder="Buscar nos meus locais" value={filtro} onChange={e => setFiltro(e.target.value)} className="h-10 min-w-0 flex-1 basis-56 rounded-lg border border-border bg-card px-3 text-sm" />}
@@ -209,7 +196,7 @@ export function Notificacoes({ L, onAbrirLocal, onRemoverLocal }: { L: Locais; o
                                 ? "Desligar avisos deste local"
                                 : "Ligar avisos deste local"
                           }
-                          onClick={() => { setAvisoTeste(""); void L.alternar(l); }}
+                          onClick={() => void L.alternar(l)}
                           disabled={desabilitado}
                           className={cn(
                             "relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/60 disabled:cursor-not-allowed disabled:opacity-50",
@@ -230,7 +217,7 @@ export function Notificacoes({ L, onAbrirLocal, onRemoverLocal }: { L: Locais; o
                       <button
                         type="button"
                         disabled={ocupado}
-                        onClick={() => { setAvisoTeste(""); onRemoverLocal(l); }}
+                        onClick={() => onRemoverLocal(l)}
                         aria-label={`Remover ${rotuloLocal(l)}, ${l.municipio}`}
                         title="Remover local"
                         className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-full text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
@@ -249,7 +236,7 @@ export function Notificacoes({ L, onAbrirLocal, onRemoverLocal }: { L: Locais; o
                               aria-checked={ligadoCanal}
                               aria-label={`${canal} · ${rotuloLocal(l)}, ${l.municipio}${pendente ? " · confirmação pendente" : ""}`}
                               disabled={ocupado || (canal === "Desktop" && bloqueada && !ativo)}
-                              onClick={() => { setAvisoTeste(""); void L.alternar(l, canal); }}
+                              onClick={() => void L.alternar(l, canal)}
                               className="flex min-h-10 grow cursor-pointer items-center gap-2 rounded-lg border border-border bg-card px-3 text-xs font-medium transition-colors hover:border-blue-400 focus-visible:ring-2 focus-visible:ring-blue-500 disabled:cursor-not-allowed disabled:opacity-50 sm:grow-0"
                             >
                               <Icone className="size-4 text-muted-foreground" />
@@ -266,7 +253,6 @@ export function Notificacoes({ L, onAbrirLocal, onRemoverLocal }: { L: Locais; o
                       <div className="flex w-full flex-wrap items-center gap-x-1 sm:pl-3">
                         <button type="button" className={acao} disabled={ocupado} onClick={() => setEditando(l.id)}><Pencil size={14} /> Editar</button>
                         {confirmados.length > 0 && <button type="button" className={acao} disabled={ocupado} onClick={() => setAjustando(l.id)}><SlidersHorizontal size={14} /> Preferências</button>}
-                        {confirmados.map(c => <button key={c.canal} type="button" className={acao} onClick={() => void testar(l, c.canal)}><Send size={14} /> Testar {c.canal}</button>)}
                         {confirmados.some(c => c.ativo) && (
                           <select aria-label={`Pausar os avisos de ${rotuloLocal(l)} por um período`} value="" disabled={ocupado} onChange={e => void L.pausarPor(l, Number(e.target.value))}
                             className="h-9 rounded-lg bg-transparent px-1 text-xs font-medium text-blue-700 dark:bg-card dark:text-blue-300">

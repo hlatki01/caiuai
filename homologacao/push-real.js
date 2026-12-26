@@ -54,7 +54,7 @@ try {
   const inicio = Date.now();
   await page.getByText(/Avisos ativados/).waitFor({ timeout: 60_000 }).catch(async e => { console.log(await page.locator("#notificacoes").innerText()); throw e; });
   console.log(`ligar levou ${Date.now() - inicio} ms, canal no servidor: ${(await cliente.query("select 1 from inscricoes where canal = 'push'")).rowCount === 1}`);
-  await page.getByRole("button", { name: "Testar Desktop" }).click({ timeout: 10_000 });
+  await cliente.query("insert into avisos (inscricao_id, chave, tipo, titulo, linhas) select id, 'teste', 'teste', 'Notificação de teste', '[\"TESTE\"]' from inscricoes where canal = 'push'");
   const estado = async tipo => (await cliente.query("select status, erro, entregue_em - enviado_em as demora from avisos where tipo = $1", [tipo])).rows[0];
   const esperar = async (tipo, ate = Date.now() + 40_000) => {
     let e;

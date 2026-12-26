@@ -27,7 +27,6 @@ export const TITULOS = {
   agravamento: "Interrupção ficou maior",
   comunidade: "Vizinhos relatam falta",
   resumo: "Resumo do seu local",
-  teste: "Notificação de teste",
 };
 /** Título definido no painel administrativo, ou o padrão. */
 export async function tituloDe(tipo, padrao = TITULOS[tipo]) {
@@ -196,20 +195,6 @@ export async function gerarResumos(agora = new Date()) {
     await enfileirar(consulta, s.id, { chave: `resumo|${p.dia}`, tipo: "resumo",
       titulo: dias === 1 ? "Resumo das últimas 24 horas" : "Resumo da semana", linhas });
   }
-}
-
-export async function enviarTeste(dono, dados, chaveRua, canal) {
-  const alvos = await consulta(`select * from inscricoes where controles && $1::text[] and confirmado and chave_rua = $2 and canal = $3`,
-    [dono, chaveRua, canal]);
-  if (!alvos.length) return null;
-  // Um teste por canal a cada dois minutos.
-  const janela = Math.floor(Date.now() / 120000);
-  let novos = 0;
-  for (const s of alvos) {
-    novos += (await enfileirar(consulta, s.id, { chave: `teste|${janela}`, tipo: "teste", titulo: TITULOS.teste,
-      linhas: ["TESTE: você pediu esta mensagem para conferir o canal. Não há nenhuma interrupção sendo informada aqui."] })).length;
-  }
-  return novos;
 }
 
 /* ----------------------------------- Fila ---------------------------------- */

@@ -107,7 +107,7 @@ function Configurar({ d, agir }: { d: Configuracoes; agir: Agir }) {
       <form onSubmit={e => { e.preventDefault(); void agir("titulos", { titulos }); }} className="space-y-3 rounded-xl border border-border bg-card p-5">
         <h2 className="font-semibold">Títulos dos avisos</h2>
         <p className="text-muted-foreground">Em branco, vale o texto padrão.</p>
-        {Object.entries(d.padrao).filter(([k]) => k !== "teste").map(([k, padrao]) => <label key={k} className="block font-medium">{padrao}<input className={campo} maxLength={80} value={titulos[k] ?? ""} placeholder={padrao} onChange={e => setTitulos(t => ({ ...t, [k]: e.target.value }))} /></label>)}
+        {Object.entries(d.padrao).map(([k, padrao]) => <label key={k} className="block font-medium">{padrao}<input className={campo} maxLength={80} value={titulos[k] ?? ""} placeholder={padrao} onChange={e => setTitulos(t => ({ ...t, [k]: e.target.value }))} /></label>)}
         <Button type="submit">Salvar títulos</Button>
       </form>
       <form onSubmit={e => { e.preventDefault(); void agir("radar", { minimo: radar }); }} className="space-y-3 rounded-xl border border-border bg-card p-5">

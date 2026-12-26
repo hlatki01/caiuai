@@ -29,7 +29,7 @@ async function acessivel(page, nome) {
 }
 const semSobra = async page => expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 
-test("preferências, pausa por período e teste do canal", async ({ page, servidor }) => {
+test("preferências, pausa por período e central de avisos", async ({ page, servidor }) => {
   await confirmarEmail(page, servidor);
   await page.getByRole("button", { name: "Preferências" }).click();
   const janela = page.getByRole("dialog");
@@ -47,13 +47,11 @@ test("preferências, pausa por período e teste do canal", async ({ page, servid
   await page.getByLabel(/^Pausar os avisos de/).selectOption("8");
   await expect(page.getByText(/^Pausado até/)).toBeVisible();
 
-  await page.getByRole("button", { name: "Testar E-mail" }).click();
-  await expect(page.getByText(/Teste enviado por E-mail/)).toBeVisible();
-  await expect.poll(() => servidor.envios().filter(e => e.texto.includes("TESTE:")).length).toBe(1);
-  // O teste também aparece no sino.
+  await expect(page.getByRole("button", { name: /^Testar/ })).toHaveCount(0);
+  await servidor.sql("insert into avisos (inscricao_id, chave, tipo, servico, titulo, linhas, status, enviado_em) select id, 'x', 'falta_energia', 'energia', 'Falha de energia elétrica', '[\"Rua das Flores\"]', 'aceito', now() from inscricoes");
   await page.reload();
   await page.getByRole("button", { name: /Avisos recebidos, 1 não lido/ }).click();
-  await expect(page.getByRole("dialog").getByText("Notificação de teste")).toBeVisible();
+  await expect(page.getByRole("dialog").getByText("Falha de energia elétrica")).toBeVisible();
   await acessivel(page, "central");
   await page.getByRole("button", { name: "Marcar tudo como lido" }).click();
   await expect(page.getByRole("button", { name: "Avisos recebidos", exact: true })).toHaveCount(1);

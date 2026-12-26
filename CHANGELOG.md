@@ -3,6 +3,7 @@
 ## Administração (26/12/2026)
 - O acesso ao `/admin` usa só nome e senha. O código do autenticador foi retirado.
 - Login centralizado e sem rolagem.
+- Os botões de testar canal saíram de Meus locais, e o servidor não aceita mais esse pedido.
 - Aviso de privacidade e cookies na primeira visita, com opção de recusar a contagem de visitas.
 - Aceite da política e dos termos obrigatório para avisos por e-mail e WhatsApp e para a conta, com data e versão guardadas.
 - Quem só consulta não recebe mais cookie nosso.

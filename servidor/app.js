@@ -131,16 +131,6 @@ const rotas = {
   "GET /api/inscricoes/meus": async ({ dono }) => ok({ canais: await inscricoes.meusAvisos(dono()) }),
   "POST /api/inscricoes/meus": async ({ dados, dono }) => {
     if (dados.acao === "copiar") return inscricoes.copiarAvisos(dados, dono());
-    if (dados.acao === "testar") {
-      const m = acharMunicipio(dados.municipio || "");
-      const canal = Object.entries(inscricoes.NOMES_CANAIS).find(([, nome]) => nome === dados.canal)?.[0];
-      if (!m || !canal) return invalido("Local inválido.");
-      const novos = await avisos.enviarTeste(dono(), dados, inscricoes.chaveDaRua(m.nome, dados.tipoLocal === "bairro" ? "bairro" : "rua", dados.nome), canal);
-      if (novos === null) return { status: 404, erro: "Confirme este canal antes de testar." };
-      if (!novos) return { status: 429, erro: "Aguarde dois minutos entre um teste e outro." };
-      avisos.processarFila().catch(() => {});
-      return ok({ ok: true });
-    }
     const r = await inscricoes.alterarAvisos(dados, dono());
     return r ? ok(r) : invalido("Pedido inválido.");
   },

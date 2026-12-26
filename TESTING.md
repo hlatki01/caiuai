@@ -14,4 +14,4 @@
 - **Sem envios reais:** `homologacao/simulador.js` grava toda mensagem em arquivo e bloqueia qualquer outro acesso externo. A única exceção é o `push-real.js`, que libera só o serviço de push. `data/cenario.json` define o que as fontes respondem.
 - Primeira vez na máquina: `npx playwright install chromium firefox webkit`.
 
-Não coberto: Web Push em celular físico e no Safari. Confira com o botão "Testar Desktop".
+Não coberto: Web Push em celular físico e no Safari. Só dá para conferir quando houver um aviso de verdade no local acompanhado.

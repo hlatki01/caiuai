@@ -232,16 +232,11 @@ test("ciclo de vida dos avisos", async t => {
     envios.length = 0;
   });
 
-  await t.test("teste de canal é identificado, limitado e só para canal confirmado", async () => {
-    const testar = (canal, c = cookie) => api("inscricoes/meus", { ...NOME, acao: "testar", canal }, c);
-    assert.equal((await testar("E-mail", "")).status, 404);
-    assert.equal((await testar("E-mail")).status, 200);
-    await app.cicloEnergia();
-    assert.equal((await testar("E-mail")).status, 429);
-    assert.deepEqual(canais(), ["email"]);
-    assert.match(envios[0].titulo, /teste/);
-    assert.match(envios[0].texto, /TESTE/);
+  await t.test("ninguém dispara mensagem de teste pelo site", async () => {
     envios.length = 0;
+    assert.equal((await api("inscricoes/meus", { ...NOME, acao: "testar", canal: "E-mail" }, cookie)).status, 400);
+    await app.cicloEnergia();
+    assert.equal(envios.length, 0);
   });
 
   await t.test("central junta os canais, marca como lida e não mostra avisos de outro navegador", async () => {

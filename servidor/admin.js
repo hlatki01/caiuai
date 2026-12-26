@@ -140,7 +140,7 @@ const ACOES = {
     return { minimo };
   },
   async titulos(q, { titulos }) {
-    const limpos = Object.fromEntries(Object.entries(titulos ?? {}).filter(([k, v]) => Object.hasOwn(TITULOS, k) && k !== "teste" && texto(v, 80)?.trim()).map(([k, v]) => [k, v.trim()]));
+    const limpos = Object.fromEntries(Object.entries(titulos ?? {}).filter(([k, v]) => Object.hasOwn(TITULOS, k) && texto(v, 80)?.trim()).map(([k, v]) => [k, v.trim()]));
     await gravar(q, "titulos", limpos);
     return { titulos: limpos };
   },

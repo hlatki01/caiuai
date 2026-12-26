@@ -282,10 +282,6 @@ export function salvarPreferencias(local: Selecao | null, preferencias: Preferen
   return postJson<Gerencia>("/api/inscricoes/meus", { ...(local ? doLocal(local) : { todos: true }), acao: "configurar", canal, preferencias });
 }
 
-export function testarCanal(local: Selecao, canal: Canal) {
-  return postJson<{ ok: true }>("/api/inscricoes/meus", { ...doLocal(local), acao: "testar", canal });
-}
-
 export function assinarPush(local: Selecao, assinatura: PushSubscriptionJSON) {
   return postJson<{ canais: CanalLocal[] }>("/api/push/assinar", { ...local, tipoLocal: local.tipo, assinatura });
 }
