@@ -4,7 +4,7 @@
 **Próximo passo:** as pendências abaixo, que dependem do dono do projeto, e acompanhar o histórico: o ranking de 7 dias aparece a partir de 02/01/2027.
 
 ## Testes executados em 26/12/2026
-- Servidor 61/61. Navegador 115/115 em Chromium, Firefox, WebKit, tablet e celular escuro. Typecheck, build e auditoria sem vulnerabilidades.
+- Servidor 61/61. Navegador 120/120 em Chromium, Firefox, WebKit, tablet e celular escuro. Typecheck, build e auditoria sem vulnerabilidades.
 - Acessibilidade: nenhuma violação WCAG 2.2 A ou AA apontada pelo axe nas telas principais.
 - Lighthouse no celular, em produção: cidade 96, início 92, ranking 92, mapa 90 (medianas; cidade medida uma vez). Acessibilidade 100. SEO 100 no local e 92 em produção, porque o Lighthouse não reconhece a linha `Content-Signal` que o Cloudflare põe no `robots.txt`.
 - Web Push real, com a página aberta e fechada: Chrome no Windows (serviço do Google), Firefox no Windows (serviço da Mozilla, 5 rodadas em 5) e Chrome em Android 14 emulado (9 rodadas em 10). A rodada que falhou no Android não mostrou o erro, e o emulador caiu sozinho em outras duas ocasiões.
@@ -30,5 +30,4 @@
 - A primeira versão da reversão automática não disparava. O ensaio revelou e foi corrigida.
 - A Copel tira e devolve a mesma ocorrência. Nos primeiros 50 minutos de coleta isso criou cerca de 50 linhas repetidas no histórico, que foram mantidas. Desde a regra nova, publicada às 14:03 UTC, nenhuma outra apareceu.
 - O Google às vezes responde 410 nos primeiros segundos de uma assinatura de push válida, e o servidor a apagava. Agora tenta de novo por 10 minutos antes de descartar.
-- No Firefox, a última consulta sem conexão às vezes ficava presa em "Verificando". Corrigido no service worker.
 - A política de segurança bloqueou o Cloudflare Web Analytics por alguns minutos na primeira publicação. Corrigido.

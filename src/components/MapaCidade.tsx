@@ -6,33 +6,16 @@ import "leaflet/dist/leaflet.css";
 import "./MapaCidade.css";
 import { buscarMapa, type MapaDados, type Selecao } from "@/lib/api";
 import { tituloBairro } from "@/lib/format";
+import { agruparProximos, CORES_DO_GRUPO, criarMapa, iconeDoGrupo } from "@/lib/mapa";
 
 type Local = MapaDados["pontos"][number];
-const faixas = [
-  { min: 10, texto: "10 ou mais", cor: "#da003b", tamanho: 60 },
-  { min: 5, texto: "5 a 9", cor: "#ef4600", tamanho: 52 },
-  { min: 2, texto: "2 a 4", cor: "#7c21ed", tamanho: 44 },
-  { min: 1, texto: "1 relato", cor: "#0058eb", tamanho: 36 },
-  { min: 0, texto: "Só sintomas", cor: "#007967", tamanho: 32 },
-];
+const faixas = [{ min: 10, texto: "10 ou mais" }, { min: 5, texto: "5 a 9" }, { min: 2, texto: "2 a 4" }, { min: 1, texto: "1 relato" }, { min: 0, texto: "Só sintomas" }]
+  .map((f, i) => ({ ...f, ...CORES_DO_GRUPO[i] }));
 function bairros(l: Local) {
   return [l.bairro, l.bairroPostal].filter((b,i,a) => b && a.indexOf(b) === i).map(tituloBairro).join(" · ");
 }
 function contar(l: Local, historico: boolean) {
   return l.servicos.reduce((n,s) => n + s.abertas + (historico ? s.encerradas : 0), 0);
-}
-function agrupar(m: L.Map, locais: Local[]) {
-  const grupos: { centro: L.Point; itens: Local[] }[] = [];
-  for (const l of locais) {
-    const ponto = m.project(l.ponto);
-    const grupo = grupos.find(g => g.centro.distanceTo(ponto) < 72);
-    if (!grupo) grupos.push({ centro: ponto, itens: [l] });
-    else {
-      grupo.centro = grupo.centro.multiplyBy(grupo.itens.length).add(ponto).divideBy(grupo.itens.length + 1);
-      grupo.itens.push(l);
-    }
-  }
-  return grupos;
 }
 function estado(l: Local) {
   if (l.servicos.some(s => s.aberta)) return 0;
@@ -130,13 +113,9 @@ export default function MapaCidade({ municipio, onConsultar }: {
 
   useEffect(() => {
     if (!div.current) return;
-    const m = L.map(div.current, { scrollWheelZoom: true, zoomControl: false });
-    L.control.zoom({ zoomInTitle: "Aproximar", zoomOutTitle: "Afastar" }).addTo(m);
+    const { m, fundo } = criarMapa(div.current, { scrollWheelZoom: true });
     mapa.current = m;
-    m.getPane("tilePane")!.style.filter = "grayscale(100%) contrast(.84) brightness(1.08)";
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-    }).on("tileerror", () => setSemFundo(true)).on("tileload", () => setSemFundo(false)).addTo(m);
+    fundo.on("tileerror", () => setSemFundo(true)).on("tileload", () => setSemFundo(false));
     const resize = new ResizeObserver(() => m.invalidateSize());
     resize.observe(div.current);
     return () => { resize.disconnect(); m.remove(); mapa.current = null; };
@@ -151,17 +130,13 @@ export default function MapaCidade({ municipio, onConsultar }: {
     function desenhar() {
       if (!m) return;
       layer.clearLayers();
-      for (const { centro, itens } of agrupar(m, locais)) {
+      for (const { centro, itens } of agruparProximos(m, locais)) {
         const total = itens.reduce((n,l) => n + contar(l, historico), 0);
         const abertas = itens.reduce((n,l) => n + l.servicos.reduce((x,s) => x + s.abertas, 0), 0);
-        const { tamanho, cor } = faixas.find(f => total >= f.min)!;
+        const icon = iconeDoGrupo(total || "!", faixas.find(f => total >= f.min)!);
         const resumo = total ? (total === 1 ? "1 relato" : total + " relatos") : "Somente sintomas";
         const status = abertas ? abertas + " em aberto" : "Sem falta em aberto";
         const alvo = document.createElement("div");
-        const icon = L.divIcon({
-          className: "grupo-relatos", popupAnchor: [0, -tamanho / 2 - 4], iconSize: [tamanho, tamanho],
-          html: `<span style="display:grid;place-items:center;width:100%;height:100%;border-radius:50%;background:${cor};border:3px solid white;color:white;font:800 16px system-ui;box-shadow:0 0 0 7px ${cor}33,0 4px 12px #0f172a55">${total || "!"}</span>`,
-        });
         L.marker(m.unproject(centro), { icon, title: resumo + " · " + status })
           .on("add", e => (e.target as L.Marker).getElement()?.setAttribute("aria-label", resumo + " · " + status))
           .bindPopup(alvo, { className: "mapa-detalhes", maxWidth: 360, minWidth: 0, autoPanPadding: [12, 12] })

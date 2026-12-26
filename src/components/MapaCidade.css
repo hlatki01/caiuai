@@ -45,8 +45,12 @@
   background: var(--border);
 }
 
+.leaflet-container .leaflet-control-attribution {
+  background: #fff;
+}
+
 @media (max-width: 480px) {
-  #mapa-cidade .leaflet-container:has(.mapa-detalhes) .leaflet-control-zoom {
+  .leaflet-container:has(.mapa-detalhes) .leaflet-control-zoom {
     visibility: hidden;
   }
 }

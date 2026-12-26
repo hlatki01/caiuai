@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect } from "./servidor.js";
 
@@ -137,12 +138,47 @@ test.describe("com falta de energia", () => {
     await page.getByRole("link", { name: "Abrir mapa" }).click();
     await expect(page.getByRole("heading", { name: "Mapa do Paraná" })).toBeVisible();
     await expect(page.getByRole("row", { name: /Irati 1\.042 1 0 0/ })).toBeVisible();
-    await expect(page.locator("path.leaflet-interactive").first()).toBeAttached();
+    const mapa = page.getByLabel("Mapa de interrupções no Paraná");
+    expect((await mapa.boundingBox()).width).toBe(await page.evaluate(() => document.documentElement.clientWidth));
     await acessivel(page, "mapa");
+    await page.getByRole("button", { name: "Irati: 1 registro" }).click();
+    const cartao = page.locator(".mapa-lista");
+    await expect(cartao.getByRole("heading", { name: "Irati" })).toBeVisible();
+    await expect(cartao.getByText("1.042 consumidores sem energia")).toBeVisible();
+    // O cartão entra com transparência, que muda o contraste medido.
+    await expect(page.locator(".mapa-detalhes")).toHaveCSS("opacity", "1");
+    await acessivel(page, "cartão da cidade no mapa");
     await page.screenshot({ path: `test-results/mapa-${info.project.name}.png`, fullPage: true });
-    await page.getByLabel("Ir para o município").fill("Irati");
+    await cartao.getByRole("button", { name: "Ver bairros no mapa" }).click();
     await page.getByRole("button", { name: /^Energia: 1 registro/ }).click();
     await expect(page.locator(".mapa-lista").getByText("Centro, Irati")).toBeVisible();
+    await semSobra(page);
+  });
+});
+
+test.describe("com faltas em muitas cidades", () => {
+  const cidades = JSON.parse(fs.readFileSync("data/municipios_pr.json", "utf8")).filter(m => m.b?.length).slice(0, 60);
+  test.use({ cenarioInicial: { copel: cidades.map((m, i) => ({ ...FALTA, id_ocorrencia: 100 + i, municipio: m.n, bairro: m.b[0][0], latitude: m.b[0][1], longitude: m.b[0][2], qtd_consumidores: 1000 - i })) } });
+
+  test("lista do mapa tem busca e páginas", async ({ page }) => {
+    await page.goto("/mapa");
+    const lista = page.getByRole("region", { name: "Cidades com problemas" });
+    await expect(lista.getByText("1 a 25 de 60 cidades")).toBeVisible();
+    await expect(lista.getByRole("button", { name: "Anterior" })).toBeDisabled();
+    await lista.getByRole("button", { name: "Próxima" }).click();
+    await lista.getByRole("button", { name: "Próxima" }).click();
+    await expect(lista.getByText("51 a 60 de 60 cidades")).toBeVisible();
+    await expect(lista.getByRole("button", { name: "Próxima" })).toBeDisabled();
+    await lista.getByLabel("Buscar cidade na lista").fill(cidades[0].n.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase());
+    await expect(lista.getByRole("link", { name: cidades[0].n, exact: true })).toBeVisible();
+    await page.getByRole("button", { name: /e mais \d+ cidades?: / }).first().click();
+    await expect(page.locator(".mapa-lista").getByRole("heading", { name: /cidades próximas/ })).toBeVisible();
+    await expect(page.locator(".mapa-detalhes")).toHaveCSS("opacity", "1");
+    await acessivel(page, "cartão com várias cidades");
+    await page.locator(".mapa-lista").getByRole("button", { name: "Aproximar no mapa" }).click();
+    await expect(page.locator(".mapa-lista")).toHaveCount(0);
+    await lista.getByLabel("Buscar cidade na lista").fill("não existe");
+    await expect(lista.getByText("Nenhuma cidade com problema encontrada nesta busca.")).toBeVisible();
     await semSobra(page);
   });
 });
@@ -178,8 +214,9 @@ test("sem conexão mostra a última consulta com o horário", async ({ page, ser
   await expect(page.getByText("Sem interrupção registrada")).toHaveCount(2);
   await servidor.derrubar();
   await page.goto(link);
+  // O Windows leva uns 2 s para recusar cada conexão a um servidor desligado, e elas entram em fila.
+  await expect(page.getByText("Sem interrupção registrada")).toHaveCount(2, { timeout: 20_000 });
   await expect(page.getByText(/Sem conexão\. Dados de/)).toBeVisible();
-  await expect(page.getByText("Sem interrupção registrada")).toHaveCount(2);
 });
 
 test("manifesto e ícones", async ({ page, servidor }) => {

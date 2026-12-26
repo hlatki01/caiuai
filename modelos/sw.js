@@ -47,8 +47,7 @@ self.addEventListener("fetch", e => {
       if (!salva) return Response.error();
       const cabecalhos = new Headers(salva.headers);
       cabecalhos.set("X-Sem-Conexao", "1");
-      // Repassar o fluxo direto às vezes nunca termina no Firefox.
-      return new Response(await salva.blob(), { headers: cabecalhos });
+      return new Response(salva.body, { headers: cabecalhos });
     }));
   } else if (!url.pathname.startsWith("/api/")) {
     e.respondWith(caches.match(e.request, { cacheName: APP }).then(r => r ?? fetch(e.request)));

@@ -1,11 +1,16 @@
 # Mudanças
 
+## Mapa do estado (26/12/2026)
+- Mesmo desenho do mapa da cidade: largura total, fundo cinza, círculos com a quantidade e cartão com as cidades.
+- Lista de todas as cidades com problema, com busca e páginas de 25.
+- A atualização automática não fecha mais o cartão aberto, e desligamento que ainda vai começar não conta como consumidor sem energia.
+
 ## Etapa 9: administração e fechamento (26/12/2026)
 - `/admin` com senha, autenticador, dois papéis, moderação, reenvio de avisos, títulos e registro.
 - Política de privacidade, termos, download e exclusão dos dados.
 - Ocorrência que some da lista da Copel e volta em seguida não encerra mais, para não gerar aviso falso de normalização.
 - Notificação: recusa passageira do Google logo após ativar não apaga mais a assinatura.
-- Consulta sem conexão não fica mais presa no Firefox, e o mapa do estado abre mais rápido no celular.
+- O mapa do estado abre mais rápido no celular.
 - Conferência automática de acessibilidade, medição de desempenho e teste de carga local.
 
 ## Etapas 4 a 8 (26/12/2026)
