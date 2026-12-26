@@ -1,0 +1,16 @@
+.env
+.env.*
+!.env.example
+node_modules/
+dist/
+dist-review/
+*.log
+data/comunidade.json
+data/inscricoes.json
+data/*.tmp
+.cloud-attachments/
+.freebuff/
+*.tar.gz
+.teste-*/
+test-results/
+playwright-report/

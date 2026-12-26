@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#05070d" />
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem("tema");
+          var escuro =
+            t === "dark" ||
+            ((!t || t === "system") && window.matchMedia("(prefers-color-scheme: dark)").matches);
+          var raiz = document.documentElement;
+          raiz.classList.toggle("dark", escuro);
+          raiz.style.colorScheme = escuro ? "dark" : "light";
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute("content", escuro ? "#05070d" : "#f8fafc");
+        } catch (e) {}
+      })();
+    </script>
+    <title>caiuai — Energia e água no Paraná</title>
+    <meta
+      name="description"
+      content="caiuai: consulte se caiu a luz ou a água na sua rua em qualquer município do Paraná. Dados públicos da Copel e da Sanepar."
+    />
+    <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

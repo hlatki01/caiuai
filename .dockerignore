@@ -1,0 +1,12 @@
+*
+!Dockerfile
+!package.json
+!server.js
+!provedores.js
+!verificar-provedores.js
+!dist/
+!dist/**
+!node_modules/
+node_modules/*
+!node_modules/nodemailer/
+!node_modules/nodemailer/**

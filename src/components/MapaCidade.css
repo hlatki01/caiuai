@@ -1,0 +1,52 @@
+.mapa-detalhes {
+  --normal: #047857;
+  --alerta: #be123c;
+  font-family: Inter, system-ui, sans-serif;
+}
+.dark .mapa-detalhes {
+  --normal: #34d399;
+  --alerta: #fda4af;
+}
+.mapa-detalhes .leaflet-popup-content-wrapper,
+.mapa-detalhes .leaflet-popup-tip {
+  background: var(--popover);
+  color: var(--popover-foreground);
+}
+.mapa-detalhes .leaflet-popup-content-wrapper {
+  padding: 0;
+  border-radius: 18px;
+  box-shadow: 0 8px 30px #0f172a33, 0 0 0 1px #64748b33;
+}
+.mapa-detalhes .leaflet-popup-content {
+  margin: 0;
+  width: min(344px, 100vw - 40px) !important;
+  white-space: normal;
+}
+.mapa-lista {
+  max-height: max(210px, min(48vh, 630px));
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: 18px;
+  overflow-wrap: anywhere;
+}
+.leaflet-container .mapa-detalhes a.leaflet-popup-close-button {
+  top: 8px;
+  right: 8px;
+  width: 28px;
+  height: 28px;
+  line-height: 28px;
+  font-size: 19px;
+  border-radius: 50%;
+  background: var(--muted);
+  color: var(--muted-foreground);
+}
+.leaflet-container .mapa-detalhes a.leaflet-popup-close-button:hover {
+  color: var(--foreground);
+  background: var(--border);
+}
+
+@media (max-width: 480px) {
+  #mapa-cidade .leaflet-container:has(.mapa-detalhes) .leaflet-control-zoom {
+    visibility: hidden;
+  }
+}

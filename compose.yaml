@@ -1,0 +1,40 @@
+name: caiuai
+services:
+  caiuai:
+    build: .
+    restart: unless-stopped
+    init: true
+    user: "1000:1000"
+    environment:
+      NODE_ENV: production
+      CAIUAI_HOST: 0.0.0.0
+      CAIUAI_TUNNEL: "1"
+    volumes:
+      - ./data:/app/data
+      - ./.env:/app/.env:ro
+    networks:
+      - tunnel
+      - evolution
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 384m
+    pids_limit: 100
+    logging:
+      options:
+        max-size: "5m"
+        max-file: "3"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/municipios?q=Irati').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 6s
+      start_period: 5s
+      retries: 3
+networks:
+  tunnel:
+    external: true
+    name: stack_default
+  evolution:
+    external: true
+    name: deploy_evolution
