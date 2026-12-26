@@ -25,7 +25,7 @@
 - **Copel:** uma resposta cobre o estado. Leitura a cada 2 minutos. A maioria vem sem previsão de retorno.
 - **Sanepar:** só responde por endereço; a consulta do estado inteiro é recusada (403) e não tentamos contornar. Por isso a água só tem histórico nos endereços com aviso ativo, lidos a cada 10 minutos.
 - **Internet:** nenhuma operadora publica dados abertos. Só relatos.
-- **População do ranking:** Censo 2022 do IBGE (tabela 4714). **Malha do mapa:** IBGE.
+- **População do ranking:** Censo 2022 do IBGE (tabela 4714). **Malha do mapa:** IBGE. **Fundo:** OpenStreetMap; `public/fundo` guarda cópias em cinza das 20 imagens do zoom 6.
 
 ## Identidade
 Um cookie aleatório identifica o navegador e o servidor guarda só o hash. A conta é opcional, por link no e-mail, e serve para levar locais e canais confirmados a outros aparelhos.
