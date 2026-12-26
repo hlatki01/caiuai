@@ -6,12 +6,14 @@
 ## Testes executados em 26/12/2026
 - Servidor 60/60. Navegador 115/115 em Chromium, Firefox, WebKit, tablet e celular escuro. Typecheck, build e auditoria sem vulnerabilidades.
 - Acessibilidade: nenhuma violação WCAG 2.2 A ou AA apontada pelo axe nas telas principais.
-- Lighthouse no celular: início 98, cidade 97, ranking 96, mapa 84 (limitado pelas imagens do OpenStreetMap). Acessibilidade e SEO 100.
+- Lighthouse no celular, em produção: cidade 96, início 92, ranking 92, mapa 86. Neste PC, sem a rede: mapa 94. Acessibilidade 100. SEO 100 no local e 92 em produção, porque o Lighthouse não reconhece a linha `Content-Signal` que o Cloudflare põe no `robots.txt`.
+- Web Push real, pelo serviço do Google, em Chrome no Windows: 12 entregas em 12, metade delas com a página do CaiuAI fechada.
+- Reversão no homelab: voltou à versão anterior e publicou de novo, com inscrições e relatos intactos. Nas duas trocas, 5 de 129 consultas falharam.
 - Carga local, com o volume do estado e 40 conexões: 1.589 pedidos por segundo, 95% em até 79 ms, nenhuma falha.
 - Cópia do Azure restaurada e idêntica à produção.
 
 ## Não testado
-- Web Push em aparelho físico, leitores de tela com pessoas e reversão executada no próprio homelab (só no ensaio local).
+- Web Push em celular físico, no Firefox e no Safari, e leitores de tela com pessoas.
 
 ## Pendências do dono do projeto
 - Criar o acesso ao `/admin` (`DEPLOY.md`).
@@ -27,4 +29,6 @@
 ## Problemas encontrados
 - A primeira versão da reversão automática não disparava. O ensaio revelou e foi corrigida.
 - A Copel tira e devolve a mesma ocorrência. Nos primeiros 50 minutos de coleta isso criou cerca de 50 linhas repetidas no histórico, que foram mantidas. Desde a regra nova, publicada às 14:03 UTC, nenhuma outra apareceu.
+- O Google às vezes responde 410 nos primeiros segundos de uma assinatura de push válida, e o servidor a apagava. Agora tenta de novo por 10 minutos antes de descartar.
+- No Firefox, a última consulta sem conexão às vezes ficava presa em "Verificando". Corrigido no service worker.
 - A política de segurança bloqueou o Cloudflare Web Analytics por alguns minutos na primeira publicação. Corrigido.
