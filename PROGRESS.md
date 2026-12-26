@@ -26,5 +26,5 @@
 
 ## Problemas encontrados
 - A primeira versão da reversão automática não disparava. O ensaio revelou e foi corrigida.
-- A Copel tira e devolve a mesma ocorrência. Nos primeiros 43 minutos de coleta isso criou 34 linhas repetidas no histórico, que foram mantidas. A regra nova evita outras.
+- A Copel tira e devolve a mesma ocorrência. Nos primeiros 50 minutos de coleta isso criou cerca de 50 linhas repetidas no histórico, que foram mantidas. Desde a regra nova, publicada às 14:03 UTC, nenhuma outra apareceu.
 - A política de segurança bloqueou o Cloudflare Web Analytics por alguns minutos na primeira publicação. Corrigido.
