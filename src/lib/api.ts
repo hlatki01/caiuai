@@ -69,8 +69,9 @@ export async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> 
   // O service worker marca as respostas que vieram do aparelho por falta de conexão.
   const guardado = resp.headers.get("X-Sem-Conexao") && resp.headers.get("X-Guardado-Em");
   dispatchEvent(new CustomEvent("origem-dos-dados", { detail: guardado || null }));
-  const dados = (await resp.json().catch(() => ({}))) as T & { erro?: string };
-  if (!resp.ok) throw new Error(dados.erro || "Não foi possível concluir a consulta.");
+  // Resposta cortada no meio também é falha: vazia, ela quebraria a tela que espera os dados.
+  const dados = (await resp.json().catch(() => null)) as (T & { erro?: string }) | null;
+  if (!resp.ok || !dados) throw new Error(dados?.erro || "Não foi possível concluir a consulta.");
   return dados;
 }
 
@@ -199,8 +200,8 @@ export async function postJson<T>(url: string, corpo: unknown): Promise<T> {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(corpo),
   });
-  const json = (await resp.json().catch(() => ({}))) as T & { erro?: string };
-  if (!resp.ok) throw new Error(json.erro || "Não foi possível concluir a ação.");
+  const json = (await resp.json().catch(() => null)) as (T & { erro?: string }) | null;
+  if (!resp.ok || !json) throw new Error(json?.erro || "Não foi possível concluir a ação.");
   return json;
 }
 

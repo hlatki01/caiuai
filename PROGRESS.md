@@ -4,7 +4,7 @@
 **Próximo passo:** as pendências abaixo, que dependem do dono do projeto, e acompanhar o histórico: o ranking de 7 dias aparece a partir de 02/01/2027.
 
 ## Testes executados em 26/12/2026
-- Servidor 61/61. Navegador 120/120 em Chromium, Firefox, WebKit, tablet e celular escuro. Typecheck, build e auditoria sem vulnerabilidades.
+- Servidor 61/61. Navegador 125/125 em Chromium, Firefox, WebKit, tablet e celular escuro. Typecheck, build e auditoria sem vulnerabilidades.
 - Acessibilidade: nenhuma violação WCAG 2.2 A ou AA apontada pelo axe nas telas principais.
 - Lighthouse no celular, em produção: cidade 96, início 92, ranking 92, mapa 89 (medianas; cidade medida uma vez). O fundo do estado inteiro no celular sai de `public/fundo`; com as imagens do OpenStreetMap a nota era 79. Acessibilidade 100. SEO 100 no local e 92 em produção, porque o Lighthouse não reconhece a linha `Content-Signal` que o Cloudflare põe no `robots.txt`.
 - Web Push real, com a página aberta e fechada: Chrome no Windows (serviço do Google), Firefox no Windows (serviço da Mozilla, 5 rodadas em 5) e Chrome em Android 14 emulado (11 rodadas completas). Uma rodada parou depois de ligar os avisos, sem mostrar a causa. As demais tentativas nem chegaram ao CaiuAI: o emulador congela ou fecha sozinho depois de poucas rodadas.

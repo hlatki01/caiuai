@@ -4,6 +4,7 @@
 - Mesmo desenho do mapa da cidade: largura total, fundo cinza, círculos com a quantidade e cartão com as cidades.
 - Lista de todas as cidades com problema, com busca e páginas de 25.
 - No celular, o fundo do estado inteiro sai do próprio site, em cinza e mais leve.
+- Resposta cortada por queda de conexão mostra um aviso, em vez de quebrar a tela.
 - Início: a água e os relatos não mostram mais um "0" que parecia valer para o Paraná inteiro.
 - A atualização automática não fecha mais o cartão aberto, e desligamento que ainda vai começar não conta como consumidor sem energia.
 

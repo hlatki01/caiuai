@@ -198,6 +198,22 @@ test("fonte fora do ar no painel nunca vira zero", async ({ page, servidor }) =>
   await expect(page.getByText("A Copel ainda não respondeu")).toBeVisible();
 });
 
+test.describe("resposta cortada no meio", () => {
+  // As respostas simuladas só valem para pedidos que não passam pelo service worker.
+  test.use({ serviceWorkers: "block" });
+  test("vira aviso, e não tela quebrada", async ({ page }) => {
+    const erros = [];
+    page.on("pageerror", e => erros.push(e.message));
+    await page.route(/\/api\/(painel|situacao)/, r => r.fulfill({ status: 200, contentType: "application/json", body: '{"energia":' }));
+    await page.goto("/");
+    await expect(page.getByText("Não foi possível carregar a situação do estado agora.")).toBeVisible();
+    await page.getByRole("combobox").fill("Rua das Flores");
+    await page.getByRole("option", { name: /Irati, PR/ }).click();
+    await expect(page.getByText("Não foi possível concluir a consulta.")).toBeVisible();
+    expect(erros).toEqual([]);
+  });
+});
+
 test("internet: relato por operadora e gráfico", async ({ page }) => {
   await consultarRua(page);
   await page.getByLabel("Operadora").selectOption("vivo");

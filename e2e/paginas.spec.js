@@ -43,6 +43,8 @@ test("privacidade e termos", async ({ page }) => {
 });
 
 test("administração: entra, modera e ajusta", async ({ page, servidor }) => {
+  // Cinco verificações de acessibilidade seguidas levam mais de 15 s no WebKit, mesmo sem carga.
+  test.slow();
   const { nome, senha, totp } = await servidor.criarAdmin("ana", "admin");
   await page.goto("/irati/centro");
   await page.request.post(`${servidor.url}/api/comunidade/relato`, { data: { municipio: "Irati", nome: "Centro", tipoLocal: "bairro", servico: "agua", acao: "sem", dispositivo: "abc" } });
