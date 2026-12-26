@@ -7,7 +7,7 @@ import { partesLocais } from "./estatisticas.js";
 import { publicUrl } from "./envio.js";
 
 const DIA = 86400000;
-const FUSO = "America/Sao_Paulo";
+export const FUSO = "America/Sao_Paulo";
 const FIXAS = ["mapa", "ranking", "privacidade", "termos"];
 const SERVICOS = ["energia", "agua", "internet"];
 const ROBOS = /bot|crawl|spider|slurp|headless|lighthouse|preview|curl|wget|python|http/i;
@@ -57,20 +57,25 @@ const totais = (de, ate) => uma(`select count(distinct visitante) as visitantes,
     (select count(*) from relatos where inicio >= $1 and inicio < $2 and not oculto) as relatos
   from acessos where em >= $1 and em < $2`, [de, ate]);
 
-export async function numerosDeAcesso(pedido) {
+/** Período pedido, o anterior de mesmo tamanho e o passo dos gráficos. */
+export async function janelaDe(pedido) {
   const dias = PERIODOS.includes(Number(pedido)) ? Number(pedido) : 7;
   const agora = new Date();
   // Dias inteiros no horário de Brasília, contando hoje; em 24 horas, a janela é corrida.
   const { de } = dias === 1 ? { de: new Date(agora - DIA) }
     : await uma(`select (date_trunc('day', now() at time zone '${FUSO}') - make_interval(days => $1)) at time zone '${FUSO}' as de`, [dias - 1]);
-  const { desde } = await uma("select min(em) as desde from acessos");
-  const antes = [new Date(de - dias * DIA), new Date(agora - dias * DIA)];
   // No máximo 31 barras por gráfico, para caber no celular.
   const passo = { 1: "hour", 90: "week", 365: "month" }[dias] ?? "day";
+  return { dias, agora, de, antes: [new Date(de - dias * DIA), new Date(agora - dias * DIA)], passo };
+}
+
+export async function numerosDeAcesso(pedido) {
+  const { dias, agora, de, antes, passo } = await janelaDe(pedido);
+  const { desde } = await uma("select min(em) as desde from acessos");
   const janela = [de, agora];
   const contar = (coluna, limite = 12) => consulta(`select ${coluna} as nome, count(distinct visitante) as visitantes, count(*) as total from acessos
     where em >= $1 and em < $2 and tipo = 'pagina' group by 1 order by 2 desc, 3 desc limit ${limite}`, janela);
-  const [total, anterior, serie, horas, semana, paginas, origens, aparelhos, cidades, canais, entrega, online] = await Promise.all([
+  const [total, anterior, serie, horas, semana, paginas, origens, aparelhos, cidades, canais, online] = await Promise.all([
     totais(...janela),
     // Sem o período anterior completo, a comparação enganaria.
     desde && desde <= antes[0] ? totais(...antes) : null,
@@ -86,11 +91,9 @@ export async function numerosDeAcesso(pedido) {
       select municipio as nome, coalesce(visitantes, 0) as visitantes, coalesce(consultas, 0) as consultas, coalesce(avisos, 0) as avisos
       from a full join i using (municipio) order by 2 desc, 3 desc, 4 desc, 1 limit 50`, janela),
     consulta("select canal as nome, count(*) as total from inscricoes where confirmado_em >= $1 and confirmado_em < $2 group by 1 order by 2 desc", janela),
-    consulta(`select i.canal, count(*) filter (where a.status in ('aceito', 'entregue')) as enviados, count(*) filter (where a.status = 'entregue') as confirmados, count(*) filter (where a.status = 'falhou') as falhas
-      from avisos a join inscricoes i on i.id = a.inscricao_id where a.criado_em >= $1 and a.criado_em < $2 and a.tipo <> 'teste' group by 1 order by 1`, janela),
     uma("select count(distinct visitante) as n from acessos where em > now() - interval '5 minutes'"),
   ]);
   const preencher = (linhas, n) => Array.from({ length: n }, (_, i) => linhas.find(l => l.n === i)?.total ?? 0);
   return { dias, desde, online: online.n, total, anterior, serie, porHora: preencher(horas, 24), porSemana: preencher(semana, 7),
-    paginas, origens, aparelhos, cidades, canais, entrega };
+    paginas, origens, aparelhos, cidades, canais };
 }

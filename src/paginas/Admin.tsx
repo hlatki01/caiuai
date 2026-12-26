@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { PainelDeAcessos, type Acessos } from "./AdminAcessos";
+import { PainelDeEnvios, type Envios } from "./AdminEnvios";
 import { marcarAdmin } from "@/lib/admin";
 import { getJson, postJson } from "@/lib/api";
 import { fmtDecorrido, fmtDuracao, fmtHoraIso, fmtNumero, tituloBairro } from "@/lib/format";
@@ -16,7 +17,7 @@ type Resumo = {
 };
 type Configuracoes = { radar: number; padrao: Record<string, string>; titulos: Record<string, string> };
 
-const ABAS = [["resumo", "Visão geral"], ["acessos", "Acessos"], ["avisos", "Avisos"], ["relatos", "Relatos"], ["operadoras", "Operadoras"], ["configuracoes", "Configurações"], ["auditoria", "Registro"]] as const;
+const ABAS = [["resumo", "Visão geral"], ["acessos", "Acessos"], ["envios", "Envios"], ["avisos", "Avisos"], ["relatos", "Relatos"], ["operadoras", "Operadoras"], ["configuracoes", "Configurações"], ["auditoria", "Registro"]] as const;
 const campo = "mt-1.5 block h-10 w-full rounded-lg border border-border bg-card px-3 text-sm font-normal";
 const CANAL: Record<string, string> = { email: "E-mail", whatsapp: "WhatsApp", push: "Notificação" };
 const mega = (b: number) => `${fmtNumero(Math.round(b / 1048576))} MB`;
@@ -134,16 +135,16 @@ export default function Admin() {
     setEu(e);
   }
   useEffect(() => { getJson<Eu>("/api/admin/eu").then(aceitar).catch(() => {}).finally(() => setPronto(true)); }, []);
-  const carregar = useCallback(() => getJson<{ dados: unknown }>(`/api/admin/${aba}${aba === "acessos" ? `?dias=${dias}` : ""}`).then(r => setDados({ aba, dados: r.dados })), [aba, dias]);
+  const carregar = useCallback(() => getJson<{ dados: unknown }>(`/api/admin/${aba}${["acessos", "envios"].includes(aba) ? `?dias=${dias}` : ""}`).then(r => setDados({ aba, dados: r.dados })), [aba, dias]);
   useEffect(() => {
     if (!eu) return;
     setAviso("");
     carregar().catch(e => { setAviso((e as Error).message); getJson("/api/admin/eu").catch(() => setEu(null)); });
   }, [eu, carregar]);
 
-  // Os números de acesso se atualizam sozinhos enquanto a aba está à vista.
+  // Os números de acesso e de envio se atualizam sozinhos enquanto a aba está à vista.
   useEffect(() => {
-    if (!eu || aba !== "acessos") return;
+    if (!eu || !["acessos", "envios"].includes(aba)) return;
     const id = setInterval(() => { if (document.visibilityState === "visible") carregar().catch(() => {}); }, 60_000);
     return () => clearInterval(id);
   }, [eu, aba, carregar]);
@@ -175,6 +176,7 @@ export default function Admin() {
       </nav>
       <p role="status" className="my-3 min-h-5 text-sm font-medium">{aviso}</p>
       {aba === "acessos" ? <PainelDeAcessos d={d as Acessos | null} dias={dias} setDias={setDias} />
+        : aba === "envios" ? <PainelDeEnvios d={d as Envios | null} dias={dias} setDias={setDias} />
         : !d ? <p className="text-sm">Carregando…</p>
         : aba === "resumo" ? <VisaoGeral d={d as Resumo} />
         : aba === "relatos" ? <Relatos linhas={d as Linha[]} agir={agir} />

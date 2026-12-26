@@ -2,6 +2,7 @@
 import crypto from "node:crypto";
 import { promisify } from "node:util";
 import { numerosDeAcesso } from "./acessos.js";
+import { numerosDeEnvio } from "./envios.js";
 import { processarFila, TITULOS } from "./avisos.js";
 import { consulta, transacao, uma } from "./banco.js";
 import { limiarRadar } from "./comunidade.js";
@@ -79,6 +80,7 @@ async function resumo() {
 const LEITURAS = {
   resumo,
   acessos: q => numerosDeAcesso(q.get("dias")),
+  envios: q => numerosDeEnvio(q.get("dias")),
   avisos: async () => (await consulta(`select a.id, a.tipo, a.titulo, a.status, a.tentativas, a.erro, a.criado_em, a.proxima_em, i.canal, i.destino, i.municipio
     from avisos a join inscricoes i on i.id = a.inscricao_id where a.status in ('falhou', 'pendente', 'enviando') order by a.criado_em desc limit 100`))
     .map(a => ({ ...a, destino: mascarar(a.canal, a.destino) })),

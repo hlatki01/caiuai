@@ -13,6 +13,7 @@
 | `inscricoes.js`, `conta.js` | canais, preferências, conta opcional, exportação e exclusão de dados |
 | `comunidade.js` | relatos, operadoras, antispam e radar |
 | `acessos.js` | contar visitas sem dados pessoais e resumir para a administração |
+| `envios.js` | números dos avisos enviados, para a administração |
 | `admin.js` | administração: papéis, moderação, reenvio, configurações e registro |
 
 ## Regras que não podem quebrar

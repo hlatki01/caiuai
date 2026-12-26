@@ -60,7 +60,7 @@ test("administração: entra, modera e ajusta", async ({ page, servidor }) => {
   await page.getByLabel("Senha").fill(senha);
   await page.getByRole("button", { name: "Entrar" }).click();
   await expect(page.getByText("Ocorrências abertas")).toBeVisible();
-  for (const aba of ["Acessos", "Avisos", "Operadoras", "Configurações", "Registro", "Relatos"]) {
+  for (const aba of ["Acessos", "Envios", "Avisos", "Operadoras", "Configurações", "Registro", "Relatos"]) {
     await page.getByRole("navigation", { name: "Seções da administração" }).getByRole("button", { name: aba }).click();
     await expect(page.getByText("Carregando…")).toHaveCount(0);
     const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();

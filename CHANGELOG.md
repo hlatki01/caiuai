@@ -7,7 +7,8 @@
 - Aviso de privacidade e cookies na primeira visita, com opção de recusar a contagem de visitas.
 - Aceite da política e dos termos obrigatório para avisos por e-mail e WhatsApp e para a conta, com data e versão guardadas.
 - Quem só consulta não recebe mais cookie nosso.
-- Aba Acessos: visitantes, páginas, consultas, cidades, origens, aparelhos, horários e entrega dos avisos, de 24 horas a 12 meses.
+- Aba Acessos: visitantes, páginas, consultas, cidades, origens, aparelhos e horários, de 24 horas a 12 meses.
+- Aba Envios: avisos por hora ou dia, por canal, tipo e cidade, tempo até enviar, confirmação no aparelho, fila, falhas e últimos envios.
 
 ## Mapa do estado (26/12/2026)
 - Mesmo desenho do mapa da cidade: largura total, fundo cinza, círculos com a quantidade e cartão com as cidades.
