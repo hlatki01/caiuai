@@ -105,7 +105,7 @@ export function AvisosCanais({ selecao }: { selecao: Selecao }) {
 
   return (
     <div className="px-5 pb-5">
-      <p className="text-sm text-muted-foreground">Confirme cada canal em até 30 minutos. Cancele pelo link em qualquer aviso.</p>
+      <p className="text-sm text-muted-foreground">Confirme cada canal em até 30 minutos. Cancele pelo link em qualquer aviso. Veja <a href="/privacidade" target="_blank" className="underline">como cuidamos dos seus dados</a>.</p>
       <form onSubmit={enviar} noValidate className="mt-4 grid gap-3 md:grid-cols-[1fr_1fr_auto] md:items-end">
         <div>
           <label htmlFor="aviso-email" className="mb-1.5 block text-xs font-medium text-muted-foreground">

@@ -31,3 +31,38 @@ test("páginas de cidade, bairro e ranking", async ({ page }, info) => {
   await expect(page.getByRole("heading", { name: "Não encontramos esta página" })).toBeVisible();
   expect(erros).toEqual([]);
 });
+
+test("privacidade e termos", async ({ page }) => {
+  await page.goto("/");
+  for (const [nome, titulo] of [["Privacidade", "Política de privacidade"], ["Termos de uso", "Termos de uso"]]) {
+    await page.getByRole("contentinfo").getByRole("link", { name: nome }).click();
+    await expect(page.getByRole("heading", { level: 1, name: titulo })).toBeVisible();
+    const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+    expect(violations.map(v => `${nome}: ${v.id}`)).toEqual([]);
+  }
+});
+
+test("administração: entra, modera e ajusta", async ({ page, servidor }) => {
+  const { nome, senha, totp } = await servidor.criarAdmin("ana", "admin");
+  await page.goto("/irati/centro");
+  await page.request.post(`${servidor.url}/api/comunidade/relato`, { data: { municipio: "Irati", nome: "Centro", tipoLocal: "bairro", servico: "agua", acao: "sem", dispositivo: "abc" } });
+  await page.goto("/admin");
+  await page.getByLabel("Nome").fill(nome);
+  await page.getByLabel("Senha").fill(senha);
+  await page.getByLabel("Código do autenticador").fill("000000");
+  await page.getByRole("button", { name: "Entrar" }).click();
+  await expect(page.getByText("Nome, senha ou código incorretos.")).toBeVisible();
+  await page.getByLabel("Código do autenticador").fill(await servidor.codigoTotp(totp));
+  await page.getByRole("button", { name: "Entrar" }).click();
+  await expect(page.getByText("Ocorrências abertas")).toBeVisible();
+  for (const aba of ["Avisos", "Operadoras", "Configurações", "Registro", "Relatos"]) {
+    await page.getByRole("navigation", { name: "Seções da administração" }).getByRole("button", { name: aba }).click();
+    await expect(page.getByText("Carregando…")).toHaveCount(0);
+    const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+    expect(violations.map(v => `${aba}: ${v.id} ${v.nodes[0].target}`)).toEqual([]);
+  }
+  await page.getByRole("button", { name: "Ocultar" }).click();
+  await expect(page.getByRole("button", { name: "Mostrar" })).toBeVisible();
+  await page.getByRole("button", { name: "Sair" }).click();
+  await expect(page.getByLabel("Senha")).toBeVisible();
+});

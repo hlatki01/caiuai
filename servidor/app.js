@@ -1,6 +1,7 @@
 // Rotas e tarefas periódicas.
 import http from "node:http";
 import path from "node:path";
+import * as admin from "./admin.js";
 import * as avisos from "./avisos.js";
 import { consulta, fecharBanco, migrar, uma } from "./banco.js";
 import * as coleta from "./coleta.js";
@@ -244,7 +245,8 @@ async function atender(req, res) {
     return linkDaMensagem(req, res, url, rota.endsWith("/confirmar"));
   }
   if (["GET", "POST"].includes(req.method) && rota === "/api/conta/confirmar") return linkDaConta(req, res, url);
-  const tratar = rotas[`${req.method} ${rota}`];
+  const doAdmin = rota.startsWith("/api/admin/") && ["GET", "POST"].includes(req.method);
+  const tratar = doAdmin ? c => admin.atender({ metodo: req.method, rota, ...c }) : rotas[`${req.method} ${rota}`];
   if (!tratar) return responderJson(req, res, 404, { erro: "Rota não encontrada." });
   let dados;
   if (req.method === "POST") {
@@ -288,6 +290,8 @@ export async function limpar() {
   await consulta("delete from inscricoes where expira <= now()");
   await consulta("delete from conta_links where expira <= now()");
   await consulta("delete from conta_sessoes where expira <= now()");
+  await consulta("delete from admin_sessoes where expira <= now()");
+  await consulta("delete from auditoria where em < now() - interval '1 year'");
   await consulta("delete from avisos where criado_em < now() - interval '90 days'");
   await consulta("update relato_confirmacoes set origem = null where origem is not null and em < now() - interval '7 days'");
   await consulta("delete from push_assinaturas p where criada_em < now() - interval '1 day' and not exists (select 1 from inscricoes i where i.canal = 'push' and i.destino = p.endpoint)");

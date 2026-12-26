@@ -9,6 +9,9 @@ import { PaginaLocal } from "@/paginas/PaginaLocal";
 
 const MapaEstado = lazy(() => import("@/paginas/MapaEstado"));
 const Ranking = lazy(() => import("@/paginas/Ranking"));
+const Admin = lazy(() => import("@/paginas/Admin"));
+const Privacidade = lazy(() => import("@/paginas/Textos").then(m => ({ default: m.Privacidade })));
+const Termos = lazy(() => import("@/paginas/Textos").then(m => ({ default: m.Termos })));
 
 const TITULOS = { inicio: "CaiuAI — Energia e água no Paraná", mapa: "Mapa de falta de energia no Paraná agora | CaiuAI", ranking: "Ranking de interrupções de energia por município | CaiuAI",
   privacidade: "Política de privacidade | CaiuAI", termos: "Termos de uso | CaiuAI", admin: "Administração | CaiuAI" };
@@ -44,9 +47,11 @@ export default function App() {
     <div className="relative flex min-h-screen flex-col bg-background text-foreground">
       <Navbar caminho={caminho} />
       <FaixaApp />
-      <main id="conteudo" tabIndex={-1} className="flex-1 outline-none">
+      {/* A altura mínima evita que o rodapé pule enquanto os dados chegam. */}
+      <main id="conteudo" tabIndex={-1} className="min-h-dvh flex-1 outline-none">
         <Suspense fallback={<p className="mx-auto max-w-6xl px-4 py-10 sm:px-8">Carregando…</p>}>
-          {rota.pagina === "mapa" ? <MapaEstado /> : rota.pagina === "ranking" ? <Ranking />
+          {rota.pagina === "mapa" ? <MapaEstado /> : rota.pagina === "ranking" ? <Ranking /> : rota.pagina === "admin" ? <Admin />
+            : rota.pagina === "privacidade" ? <Privacidade /> : rota.pagina === "termos" ? <Termos />
             : rota.pagina === "local" ? <PaginaLocal servico={rota.servico} cidade={rota.cidade} bairro={rota.bairro} /> : <Inicio busca={busca} />}
         </Suspense>
       </main>

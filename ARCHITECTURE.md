@@ -1,18 +1,31 @@
 # Arquitetura
 
-- **Interface:** React, Vite e Tailwind em `src/`, compilada em `dist/`.
-- **Servidor:** `server.js`, Node sem framework. Serve a API, as páginas de confirmação e o `dist/`. `provedores.js` envia por SMTP e pela Evolution API (WhatsApp).
-- **Dados:** JSON em `data/`. `inscricoes.json` e `comunidade.json` são de produção e ficam fora do git; `municipios_pr.json` é a base de cidades e bairros.
-- **Avisos:** a cada `INTERVALO_MS` o servidor relê os locais inscritos. A primeira leitura só guarda a referência.
-- **Identidade:** sem conta. Um cookie aleatório identifica o navegador; o servidor guarda apenas o hash dele.
-- **Navegador:** locais salvos e avisos do desktop ficam no `localStorage`.
+- **Interface** (`src/`): React, Vite e Tailwind. `App.tsx` escolhe a página pelo endereço (`lib/rota.ts`). Mapa, ranking, textos e administração carregam sob demanda.
+- **Aplicativo:** `modelos/sw.js` vira o service worker no build. Guarda a interface e só leituras públicas; avisos, conta e administração nunca ficam no aparelho.
+- **Servidor** (`servidor/`): Node sem framework. `app.js` tem as rotas e as tarefas periódicas.
+- **Banco:** PostgreSQL 17, também usado como fila (`for update skip locked`). As migrações de `migracoes/` rodam sozinhas ao iniciar.
 
-## Fontes, medidas em 26/12/2026
-- **Copel:** uma resposta de 489 KB cobre o estado (795 registros, 198 municípios). 614 vieram sem previsão de retorno e nenhum estava marcado como programado. Cache de 60 s.
-- **Sanepar:** camada ArcGIS com 145 paradas, 20 por página, com paginação. Hoje é consultada por ponto.
-- Ambas parecem remover a ocorrência ao encerrar, então sumir da lista é o único sinal de retorno.
+| Módulo | Cuida de |
+|---|---|
+| `fontes.js`, `coleta.js` | ler Copel e Sanepar e transformar as leituras em ocorrências com histórico |
+| `estatisticas.js`, `painel.js`, `paginas.js` | histórico do endereço, painel e mapa do estado, páginas públicas, ranking e SEO |
+| `avisos.js`, `envio.js` | decidir, enfileirar e entregar por e-mail, WhatsApp e Web Push |
+| `inscricoes.js`, `conta.js` | canais, preferências, conta opcional, exportação e exclusão de dados |
+| `comunidade.js` | relatos, operadoras, antispam e radar |
+| `admin.js` | administração: papéis, moderação, reenvio, configurações e registro |
 
-## Limitações conhecidas, previstas para a etapa 4
-- Se uma fonte cai, os avisos da outra também esperam (`verificarInscricoes`).
-- Mudança de previsão não gera aviso (`assinaturaSituacao`).
-- O aviso do desktop dispara já na primeira leitura (`src/lib/notificacoes.ts`).
+## Regras que não podem quebrar
+- Fonte fora do ar é "sem dados", nunca "normal". Lista da Copel que zera de uma vez é tratada como falha.
+- Uma ocorrência só encerra depois de faltar em duas leituras boas seguidas.
+- Estatística só conta o tempo realmente lido (tabela `cobertura`). O ranking exige 7 dias e 80% do período.
+- A primeira leitura de um local só guarda a referência, sem avisar. Envio de resultado incerto não é repetido.
+- O nome da rua de quem consulta não aparece em mapa, cartão ou página pública. O ponto da água no mapa é o do bairro.
+
+## Fontes
+- **Copel:** uma resposta cobre o estado. Leitura a cada 2 minutos. A maioria vem sem previsão de retorno.
+- **Sanepar:** só responde por endereço; a consulta do estado inteiro é recusada (403) e não tentamos contornar. Por isso a água só tem histórico nos endereços com aviso ativo, lidos a cada 10 minutos.
+- **Internet:** nenhuma operadora publica dados abertos. Só relatos.
+- **População do ranking:** Censo 2022 do IBGE (tabela 4714). **Malha do mapa:** IBGE.
+
+## Identidade
+Um cookie aleatório identifica o navegador e o servidor guarda só o hash. A conta é opcional, por link no e-mail, e serve para levar locais e canais confirmados a outros aparelhos.

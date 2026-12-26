@@ -1,5 +1,6 @@
 import { ArrowUpRight } from "lucide-react";
 import { Logo } from "@/components/Logo";
+import { aoNavegar } from "@/lib/rota";
 
 export function Footer() {
   return (
@@ -8,6 +9,9 @@ export function Footer() {
         <div>
           <Logo compacto />
           <p className="mt-2 text-xs">Serviço independente · Paraná</p>
+          <p className="mt-1 flex gap-4 text-xs">
+            {[["/privacidade", "Privacidade"], ["/termos", "Termos de uso"]].map(([href, nome]) => <a key={href} href={href} onClick={aoNavegar} className="flex min-h-7 items-center hover:underline">{nome}</a>)}
+          </p>
         </div>
         <p className="text-xs leading-5">Endereços e mapas<br />IBGE, Esri, ViaCEP e OpenStreetMap</p>
         <div className="flex flex-wrap gap-x-10 gap-y-3 pr-10">

@@ -1,9 +1,10 @@
 # CaiuAI
 
-Consulta e avisos de falta de energia (Copel) e de água (Sanepar) por rua ou bairro, em todo o Paraná.
+Consulta, histórico e avisos de falta de energia (Copel), água (Sanepar) e internet (relatos) por rua ou bairro, em todo o Paraná.
 No ar em https://caiuai.guilhermeh.me.
 
     npm ci
+    docker compose -f homologacao/compose.teste.yaml up -d --wait   # PostgreSQL local
     npm run build && npm start     # http://127.0.0.1:3000 (usa o .env, veja .env.example)
     npm run dev                    # interface em :5173, com a API em :3000
 

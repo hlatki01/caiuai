@@ -1,5 +1,24 @@
 # Mudanças
 
+## Etapa 9: administração e fechamento (26/12/2026)
+- `/admin` com senha, autenticador, dois papéis, moderação, reenvio de avisos, títulos e registro.
+- Política de privacidade, termos, download e exclusão dos dados.
+- Conferência automática de acessibilidade, medição de desempenho e teste de carga local.
+
+## Etapas 4 a 8 (26/12/2026)
+- Aplicativo instalável, com última consulta disponível sem conexão e notificações com a página fechada.
+- Preferências por local e canal: eventos, horário silencioso, dias, frequência, resumo, lembretes, pausa e teste.
+- Central de avisos no sino, apelidos, ícones, favoritos, ordem e conta opcional.
+- Painel e mapa do estado, linha do tempo, contagem até a previsão e histórico do endereço.
+- Relatos de internet por operadora e radar de relatos concentrados.
+- Cartão para compartilhar, páginas de cidade e bairro, ranking com metodologia e sitemap.
+
+## Etapas 2 e 3: banco, coleta e fila (26/12/2026)
+- PostgreSQL com importação das inscrições e relatos existentes.
+- Histórico de cada ocorrência e registro do tempo realmente acompanhado.
+- Fila de avisos que sobrevive a reinícios, com novas tentativas e sem duplicar.
+- Falha de uma fonte não atrasa mais os avisos da outra, e mudança de previsão passou a avisar.
+
 ## Etapa 1: base segura (26/12/2026)
 - Histórico no git a partir da versão que estava em produção.
 - Testes de navegador em cinco perfis e homologação sem envios reais.
