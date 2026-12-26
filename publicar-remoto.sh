@@ -10,17 +10,28 @@ imagem() { echo "$(cd "$APP" && docker compose config --format json | sed -n 's/
 banco() { (cd "$APP" && docker compose exec -T banco "$@"); }
 tem_banco() { (cd "$APP" && docker compose ps --services --status running 2>/dev/null | grep -qx banco); }
 subir() { (cd "$APP" && docker compose up -d --no-build --wait --wait-timeout 120); }
-inscricoes() { if tem_banco; then banco psql -U caiuai -Atc 'select count(*) from inscricoes where confirmado'; else grep -c '"confirmado": true' "$APP/data/inscricoes.json" || true; fi; }
+inscricoes() { if tem_banco; then banco psql -U caiuai -Atc 'select count(*) from inscricoes where confirmado' 2>/dev/null || echo '?'; else grep -c '"confirmado": true' "$APP/data/inscricoes.json" || true; fi; }
 limpar() { (cd "$APP" && rm -rf -- "${ITENS[@]}"); }
 
 restaurar() {
-  local copia=$1 img
+  local copia=$1 img volume="" banco_id=""
   tar tzf "$copia/app.tar.gz" >/dev/null
+  # De volta à versão que usava arquivos JSON, o banco ficaria desatualizado e a próxima
+  # publicação não importaria os arquivos de novo. Guarda um dump e descarta o banco no fim.
+  if tem_banco && ! tar tzf "$copia/app.tar.gz" | grep '^servidor/' >/dev/null; then
+    banco pg_dump -U caiuai -Fc caiuai > "$copia/banco-descartado.dump"
+    banco_id=$(cd "$APP" && docker compose ps -q banco)
+    volume=$(docker inspect -f '{{range .Mounts}}{{if eq .Type "volume"}}{{.Name}}{{end}}{{end}}' "$banco_id")
+  fi
   limpar
   tar xzf "$copia/app.tar.gz" -C "$APP"
   img=$(imagem)
   docker tag "$img:copia-$(basename "$copia")" "$img:latest"
   subir
+  if [ -n "$volume" ]; then
+    docker rm -f "$banco_id" >/dev/null
+    docker volume rm "$volume" >/dev/null
+  fi
   echo "Versão anterior restaurada ($(basename "$copia"))."
 }
 
