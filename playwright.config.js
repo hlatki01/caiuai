@@ -6,7 +6,8 @@ export default defineConfig({
   workers: 10,
   forbidOnly: true,
   reporter: [["list"]],
-  use: { locale: "pt-BR", timezoneId: "America/Sao_Paulo", trace: "retain-on-failure" },
+  // Sem rolagem animada: um clique durante ela erra o botão.
+  use: { locale: "pt-BR", timezoneId: "America/Sao_Paulo", contextOptions: { reducedMotion: "reduce" }, trace: "retain-on-failure" },
   projects: [
     { name: "chromium", use: devices["Desktop Chrome"] },
     { name: "firefox", use: devices["Desktop Firefox"] },

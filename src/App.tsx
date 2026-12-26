@@ -5,7 +5,7 @@ import { FaixaApp } from "@/components/FaixaApp";
 import { Footer } from "@/components/Footer";
 import { Navbar } from "@/components/Navbar";
 import { lerRota, useEndereco } from "@/lib/rota";
-import { cn } from "@/lib/utils";
+import { cn, rolagem } from "@/lib/utils";
 import { contarPagina } from "@/lib/acessos";
 import { Inicio } from "@/paginas/Inicio";
 import { PaginaLocal } from "@/paginas/PaginaLocal";
@@ -33,7 +33,7 @@ function VoltarAoTopo() {
       className="fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-50 grid size-11 cursor-pointer place-items-center rounded-xl border border-white/20 bg-blue-600 text-white shadow-lg transition hover:-translate-y-0.5 hover:bg-blue-700 sm:right-7 sm:bottom-7"
       onClick={() => {
         document.getElementById("inicio")?.focus({ preventScroll: true });
-        window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+        window.scrollTo({ top: 0, behavior: rolagem() });
       }}>
       <ArrowUp size={20} />
     </button>

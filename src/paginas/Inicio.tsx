@@ -8,6 +8,7 @@ import { consultarSituacao, type Selecao, type Situacao } from "@/lib/api";
 import { contarConsulta } from "@/lib/acessos";
 import { idLocal, localDeSelecao, selecaoDeLocal, selecaoDoEndereco, type LocalSalvo } from "@/lib/locais";
 import { useLocais } from "@/lib/useLocais";
+import { rolagem } from "@/lib/utils";
 
 const MapaCidade = lazy(() => import("@/components/MapaCidade"));
 
@@ -55,7 +56,7 @@ export function Inicio({ busca }: { busca: string }) {
     contarConsulta(sel.municipio);
     void consultar(sel);
     setTimeout(() => {
-      document.getElementById("consulta")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      document.getElementById("consulta")?.scrollIntoView({ behavior: rolagem(), block: "start" });
     }, 80);
   }
 
@@ -66,7 +67,7 @@ export function Inicio({ busca }: { busca: string }) {
     setCarregando(false);
     setErro(null);
     setCidadeMapa(cidade);
-    setTimeout(() => document.getElementById("mapa-cidade")?.scrollIntoView({ behavior: "smooth" }), 80);
+    setTimeout(() => document.getElementById("mapa-cidade")?.scrollIntoView({ behavior: rolagem() }), 80);
   }
 
   const localAtual = selecao && L.todos.find(l => l.id === idLocal(selecao.municipio, selecao.rua));
