@@ -26,13 +26,20 @@ test("ciclo de vida dos avisos", async t => {
     assert.equal(envios.length + (await registros()).length, 0);
   });
 
+  await t.test("sem aceite não há inscrição nem mensagem, e consultar não grava cookie", async () => {
+    for (const aceite of [undefined, false, "true"]) assert.equal((await api("inscricoes", { ...LOCAL, email: "teste@example.org", aceite })).status, 400);
+    assert.equal(envios.length + (await registros()).length, 0);
+    for (const rota of ["inscricoes/meus", "avisos", "conta", "painel"]) assert.equal((await api(rota)).cookie, undefined, rota);
+  });
+
   await t.test("confirmação pelo túnel, HTML seguro e link de uso único", async t => {
     process.env.CAIUAI_TUNNEL = "1";
     t.after(() => { process.env.CAIUAI_TUNNEL = ""; });
-    const r = await api("inscricoes", { ...LOCAL, email: "Teste@example.org", whatsapp: "41999999999" });
+    const r = await api("inscricoes", { ...LOCAL, email: "Teste@example.org", whatsapp: "41999999999", aceite: true });
     assert.equal(r.status, 202);
     cookie = r.cookie;
     assert.equal(envios.length, 2);
+    assert.ok((await registros()).every(x => x.aceite_versao === "2026-12-26" && x.aceite_em), "guarda quando e qual versão foi aceita");
     for (const e of envios) {
       const l = link(e.texto);
       if (e.canal === "email") {
@@ -337,7 +344,7 @@ test("ciclo de vida dos avisos", async t => {
 
   await t.test("link vencido não ativa e a limpeza remove o pedido", async () => {
     await consulta("update inscricoes set solicitado_em = now() - interval '1 hour'");
-    assert.equal((await api("inscricoes", { ...LOCAL, email: "nova@example.org" })).status, 202);
+    assert.equal((await api("inscricoes", { ...LOCAL, email: "nova@example.org", aceite: true })).status, 202);
     const { codigo } = (await registros()).find(x => x.codigo);
     await consulta("update inscricoes set expira = now() - interval '1 second' where codigo = $1", [codigo]);
     assert.equal((await abrir("/api/inscricoes/confirmar?token=" + codigo)).status, 404);

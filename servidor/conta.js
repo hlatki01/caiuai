@@ -3,7 +3,7 @@ import crypto from "node:crypto";
 import { consulta, transacao, uma } from "./banco.js";
 import { emailConfigurado, enviarEmail, modeloEmail, publicUrl } from "./envio.js";
 import { gravarCookie, hash, lerCookie } from "./http.js";
-import { normalizarEmail } from "./inscricoes.js";
+import { normalizarEmail, SEM_ACEITE, VERSAO_DO_ACEITE } from "./inscricoes.js";
 
 const VALIDADE = 180 * 86400;
 const ICONES = ["casa", "trabalho", "empresa", "familia", "escola", "local"];
@@ -17,12 +17,13 @@ export async function sessao(req) {
 export async function pedirLink(dados) {
   const email = normalizarEmail(dados.email);
   if (!email) return { status: 400, erro: "Informe um e-mail válido." };
+  if (dados.aceite !== true) return SEM_ACEITE;
   if (!emailConfigurado()) return { status: 503, erro: "E-mail indisponível no servidor." };
   const segredo = crypto.randomBytes(32).toString("hex");
   const h = hash(segredo);
   const recente = await uma("select 1 from conta_links where email = $1 and expira > now() + interval '14 minutes'", [email]);
   if (recente) return { status: 429, erro: "Já enviamos um link há pouco. Aguarde um minuto para pedir outro." };
-  await consulta("insert into conta_links (hash, email, expira) values ($1, $2, now() + interval '15 minutes')", [h, email]);
+  await consulta("insert into conta_links (hash, email, expira, aceite_versao) values ($1, $2, now() + interval '15 minutes', $3)", [h, email, VERSAO_DO_ACEITE]);
   const link = `${publicUrl()}/api/conta/confirmar?token=${segredo}`;
   const linhas = ["Use o botão abaixo para entrar neste aparelho. O link vale por 15 minutos e só funciona uma vez.", "Se você não pediu este acesso, ignore esta mensagem."];
   try {
@@ -44,9 +45,9 @@ export async function entrar(token, dono, res) {
   if (!LINK.test(token || "")) return false;
   const segredo = crypto.randomBytes(32).toString("hex");
   const feito = await transacao(async q => {
-    const [l] = await q("delete from conta_links where hash = $1 and expira > now() returning email", [hash(token)]);
+    const [l] = await q("delete from conta_links where hash = $1 and expira > now() returning email, aceite_versao", [hash(token)]);
     if (!l) return false;
-    const [conta] = await q("insert into contas (email) values ($1) on conflict (email) do update set ultimo_acesso = now() returning id", [l.email]);
+    const [conta] = await q("insert into contas (email, aceite_em, aceite_versao) values ($1, now(), $2) on conflict (email) do update set ultimo_acesso = now(), aceite_em = now(), aceite_versao = $2 returning id", [l.email, l.aceite_versao]);
     await q("insert into conta_sessoes (hash, conta_id, expira) values ($1, $2, now() + make_interval(secs => $3))", [hash(segredo), conta.id, VALIDADE]);
     // Só o navegador que confirmou o canal o leva para a conta: quem apenas digitou o e-mail de outra pessoa, não.
     await q(`update inscricoes set controles = array_append(array_prepend($2, array_remove(controles, $1)), $1)
@@ -91,7 +92,7 @@ export async function gravarLocais(conta, dados) {
 
 export async function exportar(chaves, conta, dispositivo) {
   const [inscricoes, avisos, relatos, votos, sintomas] = await Promise.all([
-    consulta(`select canal, case when canal = 'push' then null else destino end as destino, municipio, rua, tipo_local, bairro, pontos, ativo, confirmado, confirmado_em, solicitado_em,
+    consulta(`select canal, case when canal = 'push' then null else destino end as destino, municipio, rua, tipo_local, bairro, pontos, ativo, confirmado, confirmado_em, solicitado_em, aceite_em, aceite_versao,
       eventos, silencio_inicio, silencio_fim, dias, intervalo_min, resumo, lembretes, pausado_ate, operadora from inscricoes where controles && $1::text[]
       and (canal = 'push' or (confirmado and (controles[cardinality(controles)] = $2 or controles && $3::text[])))`, [chaves, chaves[0], chaves.slice(1)]),
     consulta(`select a.titulo, a.linhas, a.status, a.criado_em, a.enviado_em, a.lido_em from avisos a join inscricoes i on i.id = a.inscricao_id
@@ -100,7 +101,7 @@ export async function exportar(chaves, conta, dispositivo) {
     consulta("select relato_id, voto from relato_votos where dispositivo = $1", [dispositivo]),
     consulta("select local, servico, sintoma, em from sintoma_votos where dispositivo = $1", [dispositivo]),
   ]);
-  return { geradoEm: new Date().toISOString(), conta: conta && { email: conta.email, criadaEm: conta.criada_em, locais: conta.locais },
+  return { geradoEm: new Date().toISOString(), conta: conta && { email: conta.email, criadaEm: conta.criada_em, aceiteEm: conta.aceite_em, aceiteVersao: conta.aceite_versao, locais: conta.locais },
     inscricoes, avisos, relatos, votos, sintomas };
 }
 

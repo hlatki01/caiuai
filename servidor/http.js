@@ -73,10 +73,11 @@ export function gravarCookie(res, nome, valor, segundos, sameSite = "Lax") {
   res.appendHeader("Set-Cookie", `${completo}=${valor}; Path=/; Max-Age=${segundos}; HttpOnly; SameSite=${sameSite}${segura() ? "; Secure" : ""}`);
 }
 
-/** Identifica o navegador por um cookie aleatório; o servidor só conhece o hash. */
+/** Identifica o navegador por um cookie aleatório; o servidor só conhece o hash. Quem só consulta não recebe cookie: ele nasce no primeiro pedido que muda algo. */
 export function controle(req, res) {
-  const chave = lerCookie(req, "caiuai") ?? crypto.randomBytes(32).toString("hex");
-  gravarCookie(res, "caiuai", chave, 31536000);
+  const atual = lerCookie(req, "caiuai");
+  const chave = atual ?? crypto.randomBytes(32).toString("hex");
+  if (atual || req.method === "POST") gravarCookie(res, "caiuai", chave, 31536000);
   return hash(chave);
 }
 

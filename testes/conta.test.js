@@ -11,15 +11,15 @@ test("conta, painel e dados pessoais", async t => {
   const cookies = r => r.headers.getSetCookie().map(c => c.split(";")[0]);
   const linkDe = e => e.texto.match(/https:\/\/teste\.invalid(\S+)/)[1];
 
-  async function novoNavegador() { return (await api("inscricoes/meus")).cookie; }
+  async function novoNavegador() { return (await api("avisos/lidas", {})).cookie; }
   async function inscrever(cookie, email, quemConfirma = cookie) {
     envios.length = 0;
-    await api("inscricoes", { ...LOCAL, email }, cookie);
+    await api("inscricoes", { ...LOCAL, email, aceite: true }, cookie);
     await post(linkDe(envios.at(-1)), quemConfirma);
   }
   async function entrar(cookie, email) {
     envios.length = 0;
-    assert.equal((await api("conta/entrar", { email }, cookie)).status, 202);
+    assert.equal((await api("conta/entrar", { email, aceite: true }, cookie)).status, 202);
     const link = linkDe(envios.at(-1));
     assert.equal((await s.http(s.base + link)).status, 200, "abrir o link não consome");
     const r = await post(link, cookie);
@@ -54,8 +54,9 @@ test("conta, painel e dados pessoais", async t => {
   });
 
   await t.test("pedir o link de novo em seguida é recusado, e e-mail inválido também", async () => {
-    assert.equal((await api("conta/entrar", { email: "eu@example.org" })).status, 202);
-    assert.equal((await api("conta/entrar", { email: "eu@example.org" })).status, 429);
+    assert.equal((await api("conta/entrar", { email: "eu@example.org" })).status, 400, "sem aceite");
+    assert.equal((await api("conta/entrar", { email: "eu@example.org", aceite: true })).status, 202);
+    assert.equal((await api("conta/entrar", { email: "eu@example.org", aceite: true })).status, 429);
     assert.equal((await api("conta/entrar", { email: "x" })).status, 400);
     assert.ok((await consulta("select hash from conta_sessoes")).every(l => !pcConta.includes(l.hash)));
   });

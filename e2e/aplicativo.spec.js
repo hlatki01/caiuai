@@ -15,6 +15,7 @@ async function confirmarEmail(page, servidor) {
   await consultarRua(page);
   await page.getByText("Avisos por e-mail e WhatsApp").click();
   await page.getByLabel("E-mail", { exact: true }).fill("morador@example.org");
+  await page.getByRole("checkbox", { name: /Li e aceito/ }).first().check();
   await page.getByRole("button", { name: "Solicitar avisos" }).click();
   await expect.poll(() => servidor.envios().length).toBe(1);
   await page.goto(servidor.envios()[0].texto.match(/http\S+confirmar\?token=\w+/)[0]);
@@ -86,6 +87,7 @@ test("conta leva locais e avisos para outro aparelho", async ({ page, servidor, 
     const antes = servidor.envios().length;
     await p.getByText("Usar em outros aparelhos e meus dados").click();
     await p.getByLabel("E-mail da conta").fill("morador@example.org");
+    await p.locator("form", { hasText: "Receber link" }).getByRole("checkbox").check();
     await p.getByRole("button", { name: "Receber link" }).click();
     await expect.poll(() => servidor.envios().length).toBe(antes + 1);
     await p.goto(servidor.envios().at(-1).texto.match(/http\S+conta\/confirmar\?token=\w+/)[0]);

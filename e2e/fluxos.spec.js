@@ -76,6 +76,10 @@ test("avisos: confirma, recebe falta e retorno sem repetir, pausa e cancela", as
   await page.getByLabel("E-mail", { exact: true }).fill("morador@example.org");
   await page.getByLabel("WhatsApp", { exact: true }).fill("42999999999");
   await page.getByRole("button", { name: "Solicitar avisos" }).click();
+  await expect(page.getByText("Marque que você aceita a política")).toBeVisible();
+  expect(servidor.envios()).toHaveLength(0);
+  await page.getByRole("checkbox", { name: /Li e aceito/ }).first().check();
+  await page.getByRole("button", { name: "Solicitar avisos" }).click();
   await expect.poll(() => servidor.envios().length).toBe(2);
   for (const envio of servidor.envios()) {
     await page.goto(envio.texto.match(/http\S+confirmar\?token=\w+/)[0]);

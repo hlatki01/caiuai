@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { CircleAlert, CircleCheck, Mail, MessageCircle } from "lucide-react";
+import { Aceite } from "@/components/Aceite";
 import { Button } from "@/components/ui/button";
 import { configInscricoes, criarInscricao, type ConfigInscricoes, type Selecao } from "@/lib/api";
 
@@ -41,6 +42,7 @@ function mascararWhatsapp(campo: HTMLInputElement, anterior: string, operacao: s
 export function AvisosCanais({ selecao }: { selecao: Selecao }) {
   const [email, setEmail] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
+  const [aceito, setAceito] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [sucesso, setSucesso] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
@@ -67,6 +69,10 @@ export function AvisosCanais({ selecao }: { selecao: Selecao }) {
       setErro("Informe um e-mail, um WhatsApp ou os dois.");
       return;
     }
+    if (!aceito) {
+      setErro("Marque que você aceita a política de privacidade e os termos de uso.");
+      return;
+    }
     setEnviando(true);
     try {
       const resp = await criarInscricao({
@@ -79,6 +85,7 @@ export function AvisosCanais({ selecao }: { selecao: Selecao }) {
         pontos: selecao.pontos,
         email: email.trim() || undefined,
         whatsapp: whatsapp.replace(/\D/g, "") || undefined,
+        aceite: aceito,
       });
       window.dispatchEvent(new Event("canais-alterados"));
       setErro(resp.aviso || null);
@@ -105,7 +112,7 @@ export function AvisosCanais({ selecao }: { selecao: Selecao }) {
 
   return (
     <div className="px-5 pb-5">
-      <p className="text-sm text-muted-foreground">Confirme cada canal em até 30 minutos. Cancele pelo link em qualquer aviso. Veja <a href="/privacidade" target="_blank" className="underline">como cuidamos dos seus dados</a>.</p>
+      <p className="text-sm text-muted-foreground">Confirme cada canal em até 30 minutos. Cancele pelo link em qualquer aviso.</p>
       <form onSubmit={enviar} noValidate className="mt-4 grid gap-3 md:grid-cols-[1fr_1fr_auto] md:items-end">
         <div>
           <label htmlFor="aviso-email" className="mb-1.5 block text-xs font-medium text-muted-foreground">
@@ -150,6 +157,8 @@ export function AvisosCanais({ selecao }: { selecao: Selecao }) {
             />
           </div>
         </div>
+
+        <div className="md:order-last md:col-span-3"><Aceite aceito={aceito} setAceito={setAceito} /></div>
 
         <Button type="submit" disabled={enviando || (!!config && !config.emailConfigurado && !config.whatsappConfigurado)} className="h-11 rounded-xl px-5 text-sm font-semibold">
           {enviando ? "Enviando..." : "Solicitar avisos"}

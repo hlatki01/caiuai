@@ -107,7 +107,7 @@ export function Notificacoes({ L, onAbrirLocal, onRemoverLocal }: { L: Locais; o
               <div>
                 <p className="text-sm font-semibold text-foreground">{statusTexto}</p>
                 <p className="mt-1 max-w-xl text-xs leading-relaxed text-muted-foreground">
-                  Escolha os canais de cada local. “Desktop” é a notificação deste aparelho, inclusive no celular. Para cancelar avisos de outro navegador, entre na conta ou use o link da mensagem.
+                  Escolha os canais de cada local. “Desktop” é a notificação deste aparelho, inclusive no celular. Para cancelar avisos de outro navegador, entre na conta ou use o link da mensagem. Veja a <a href="/privacidade" target="_blank" className="font-medium text-blue-700 underline dark:text-blue-300">política de privacidade</a>.
                 </p>
               </div>
             </div>

@@ -19,7 +19,7 @@ export function Privacidade() {
       <p>Você pode consultar sem se identificar. Só guardamos dados pessoais quando você pede avisos ou cria uma conta.</p>
       <h2>O que guardamos e por quê</h2>
       <ul>
-        <li><strong>Avisos:</strong> e-mail ou WhatsApp, endereço acompanhado e preferências, para enviar o que você pediu. Vale o seu consentimento, dado na confirmação de cada canal. Pedidos não confirmados são apagados quando o prazo vence.</li>
+        <li><strong>Avisos:</strong> e-mail ou WhatsApp, endereço acompanhado e preferências, para enviar o que você pediu. Vale o seu consentimento: você aceita esta política no pedido e depois confirma cada canal. Guardamos a data e a versão aceita. Pedidos não confirmados são apagados quando o prazo vence.</li>
         <li><strong>Notificações do aparelho:</strong> o endereço de entrega gerado pelo seu navegador.</li>
         <li><strong>Conta opcional:</strong> e-mail e locais salvos, para usar em outros aparelhos. Não há senha.</li>
         <li><strong>Relatos:</strong> serviço, rua ou bairro informado e horário. São públicos e não mostram quem relatou. Não guardamos a sua posição.</li>
@@ -27,7 +27,7 @@ export function Privacidade() {
         <li><strong>Segurança:</strong> um código aleatório do navegador e um código derivado do endereço IP, que muda todo dia e é apagado em 7 dias, para conter abuso nos relatos.</li>
       </ul>
       <h2>O que fica no seu aparelho</h2>
-      <p>Locais salvos, tema, operadora e as últimas consultas, para funcionar sem conexão. Usamos cookies só para reconhecer o seu navegador e a sua conta. Não há publicidade.</p>
+      <p>Locais salvos, tema, operadora e as últimas consultas, para funcionar sem conexão. Quem só consulta não recebe cookies nossos. Ao pedir avisos ou entrar na conta, um cookie passa a reconhecer o seu navegador e outro a sua conta. Não há publicidade.</p>
       <h2>Quem mais participa</h2>
       <ul>
         <li>Copel e Sanepar recebem do nosso servidor a consulta às interrupções. A Sanepar recebe as coordenadas do endereço, sem a sua identificação.</li>

@@ -64,8 +64,8 @@ test("administração", async t => {
   });
 
   await t.test("reenvia aviso que falhou, com o destino mascarado e o título do painel", async () => {
-    const { cookie } = await api("inscricoes/meus");
-    await api("inscricoes", { municipio: "Irati", rua: "Rua A", pontos: [[-25.4672, -50.6511]], email: "pessoa@example.org" }, cookie);
+    const { cookie } = await api("avisos/lidas", {});
+    await api("inscricoes", { municipio: "Irati", rua: "Rua A", pontos: [[-25.4672, -50.6511]], email: "pessoa@example.org", aceite: true }, cookie);
     await s.http(s.base + envios.at(-1).texto.match(/https:\/\/teste\.invalid(\S+)/)[1], { method: "POST", headers: { cookie } });
     const [i] = await consulta("select id from inscricoes");
     const [a] = await consulta("insert into avisos (inscricao_id, chave, tipo, titulo, linhas, status) values ($1, 'x', 'teste', 'T', '[\"TESTE\"]', 'falhou') returning id", [i.id]);

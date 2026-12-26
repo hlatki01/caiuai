@@ -130,6 +130,7 @@ export function criarInscricao(
     pontos?: [number, number][];
     email?: string;
     whatsapp?: string;
+    aceite: boolean;
   }): Promise<RespostaInscricao> {
   return postJson("/api/inscricoes", dados);
 }

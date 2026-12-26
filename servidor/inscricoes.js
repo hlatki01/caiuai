@@ -181,7 +181,7 @@ export async function copiarAvisos(dados, dono) {
       }
       if (atual) await q("delete from inscricoes where id = $1", [atual.id]);
       await inserir(q, preparo.local, dono, { canal: f.canal, destino: f.destino, controles: [...dono].reverse(), confirmado: true, confirmado_em: new Date(), ativo: f.ativo,
-        token: aleatorio(), ...preferencias });
+        token: aleatorio(), aceite_em: f.aceite_em, aceite_versao: f.aceite_versao, ...preferencias });
     }
     return null;
   }).catch(erro => {
@@ -192,12 +192,17 @@ export async function copiarAvisos(dados, dono) {
 
 /* --------------------------------- Inscrever ------------------------------- */
 
+/** Data da política em vigor. Muda junto com a data no início de src/paginas/Textos.tsx. */
+export const VERSAO_DO_ACEITE = "2026-12-26";
+export const SEM_ACEITE = { status: 400, erro: "Aceite a política de privacidade e os termos de uso para continuar. Se a opção não aparece, atualize a página." };
+
 export async function criarInscricao(dados, dono) {
   const email = normalizarEmail(dados.email);
   if (email === undefined) return { status: 400, erro: "Informe um e-mail válido." };
   const whatsapp = normalizarWhatsapp(dados.whatsapp);
   if (whatsapp === undefined) return { status: 400, erro: "Informe um WhatsApp com DDD, ex.: (42) 99999-9999." };
   if (!email && !whatsapp) return { status: 400, erro: "Informe um e-mail, um WhatsApp ou os dois." };
+  if (dados.aceite !== true) return SEM_ACEITE;
   const preparo = await prepararLocal(dados);
   if (preparo.erro) return preparo;
   const pedidos = [];
@@ -226,7 +231,8 @@ async function solicitarCanal(local, dono, canal, destino, configurado) {
     }
     if (await cheio(q)) return { erro: true, mensagem: "Limite de inscrições atingido." };
     await q("delete from inscricoes where canal = $1 and destino = $2 and chave_rua = $3", [canal, destino, local.chave]);
-    await inserir(q, local, dono, { canal, destino, controles: [dono[0]], codigo, expira: new Date(Date.now() + 30 * 60000) });
+    await inserir(q, local, dono, { canal, destino, controles: [dono[0]], codigo, expira: new Date(Date.now() + 30 * 60000),
+      aceite_em: new Date(), aceite_versao: VERSAO_DO_ACEITE });
   });
   if (pedido) return pedido;
   const link = `${publicUrl()}/api/inscricoes/confirmar?token=${codigo}`;

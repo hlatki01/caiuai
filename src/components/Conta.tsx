@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { Aceite } from "@/components/Aceite";
 import { Button } from "@/components/ui/button";
 import { postJson } from "@/lib/api";
 import { getDispositivo } from "@/lib/dispositivo";
@@ -8,6 +9,7 @@ import type { Conta as DadosConta } from "@/lib/useLocais";
 /** Conta opcional por link no e-mail, e o controle dos dados deste navegador. */
 export function Conta({ conta, ocupado, onSair }: { conta: DadosConta | null; ocupado: boolean; onSair: () => void }) {
   const [email, setEmail] = useState("");
+  const [aceito, setAceito] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [aviso, setAviso] = useState("");
   const [erro, setErro] = useState("");
@@ -21,7 +23,7 @@ export function Conta({ conta, ocupado, onSair }: { conta: DadosConta | null; oc
   const entrar = (e: FormEvent) => {
     e.preventDefault();
     void tentar(async () => {
-      await postJson("/api/conta/entrar", { email: email.trim() });
+      await postJson("/api/conta/entrar", { email: email.trim(), aceite: aceito });
       return "Enviamos um link para o seu e-mail. Abra neste aparelho em até 15 minutos.";
     });
   };
@@ -59,6 +61,7 @@ export function Conta({ conta, ocupado, onSair }: { conta: DadosConta | null; oc
         ) : (
           <form onSubmit={entrar}>
             <p className="text-muted-foreground">Opcional e sem senha: receba um link por e-mail para ver seus locais e avisos também no celular ou no computador.</p>
+            <div className="mt-3"><Aceite aceito={aceito} setAceito={setAceito} /></div>
             <div className="mt-3 flex flex-wrap gap-2">
               <input type="email" required maxLength={254} autoComplete="email" aria-label="E-mail da conta" placeholder="voce@email.com" value={email} onChange={e => setEmail(e.target.value)}
                 className="h-10 min-w-0 flex-1 basis-56 rounded-lg border border-border bg-card px-3" />
