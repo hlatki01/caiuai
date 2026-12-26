@@ -6,6 +6,8 @@ const falta = (id, bairro) => ({ id_ocorrencia: id, municipio: "Irati", bairro, 
 test.use({ cenarioInicial: { copel: [falta(1, "CENTRO")] } });
 
 test("páginas de cidade, bairro e ranking", async ({ page }, info) => {
+  // Várias páginas em sequência: no WebKit, com a bateria inteira rodando, chega perto dos 30 s.
+  test.slow();
   const erros = [];
   page.on("console", m => { if (m.type() === "error" && !/ERR_FAILED|Failed to load resource|tile\.openstreetmap|NetworkError|access control/i.test(m.text())) erros.push(m.text()); });
   page.on("pageerror", e => erros.push(e.message));
