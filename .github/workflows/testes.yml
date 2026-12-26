@@ -36,4 +36,4 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npx playwright install --with-deps ${{ matrix.motor }}
-      - run: npx playwright test --project=${{ matrix.perfil }} --workers=2
+      - run: npm run test:e2e -- --project=${{ matrix.perfil }} --workers=2

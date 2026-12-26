@@ -32,7 +32,7 @@ test("páginas públicas e ranking", async t => {
     assert.match(cidade.html, /<link rel="canonical" href="https:\/\/teste\.invalid\/irati" \/>/);
     assert.match(cidade.html, /BreadcrumbList/);
     assert.doesNotMatch(cidade.html, /<script>alert/);
-    assert.match(cidade.csp, /script-src 'self' 'sha256-/);
+    assert.match(cidade.csp, /script-src 'self' https:\/\/static\.cloudflareinsights\.com 'sha256-/);
     assert.match((await abrir("/agua/irati")).html, /<h1>Falta de água em Irati<\/h1>/);
     assert.match((await abrir("/irati/centro")).html, /Centro, Irati/);
   });

@@ -114,8 +114,9 @@ const base = memorizar(Infinity, async () => {
   const html = await lerDist("index.html");
   const [, script] = /<script>([\s\S]*?)<\/script>/.exec(html);
   const { createHash } = await import("node:crypto");
-  return { html, csp: ["default-src 'self'", `script-src 'self' 'sha256-${createHash("sha256").update(script).digest("base64")}'`, "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob: https://tile.openstreetmap.org", "connect-src 'self'", "font-src 'self'", "object-src 'none'", "base-uri 'none'", "form-action 'self'", "frame-ancestors 'none'"].join("; ") };
+  // O Cloudflare acrescenta o próprio script de métricas às páginas servidas pelo túnel.
+  return { html, csp: ["default-src 'self'", `script-src 'self' https://static.cloudflareinsights.com 'sha256-${createHash("sha256").update(script).digest("base64")}'`, "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob: https://tile.openstreetmap.org", "connect-src 'self' https://cloudflareinsights.com", "font-src 'self'", "object-src 'none'", "base-uri 'none'", "form-action 'self'", "frame-ancestors 'none'"].join("; ") };
 });
 
 /** Página do aplicativo com título, descrição e texto próprios de cada endereço. */
