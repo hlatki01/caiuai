@@ -74,6 +74,9 @@ export async function lerCocel() {
   });
 }
 
+/** A Sanepar entrega 20 registros por vez. Passar deste número de páginas indica resposta que não termina. */
+const PAGINAS_SANEPAR = 25;
+
 /** Paradas de água dentro da caixa "xmin,ymin,xmax,ymax", com a área afetada. */
 export async function lerSanepar(caixa) {
   const qs = new URLSearchParams({
@@ -86,16 +89,21 @@ export async function lerSanepar(caixa) {
     returnGeometry: "true",
     geometryPrecision: "5",
     maxAllowableOffset: "0.0001",
+    orderByFields: "objectid",
     f: "json",
   });
-  const dados = await buscarJson(`${SANEPAR_URL}?${qs}`, {
-    cabecalhos: { "User-Agent": UA_NAVEGADOR, Referer: SANEPAR_REFERER },
-    timeout: 20000,
-  });
-  if (dados.error) throw new Error(dados.error.message || "Erro da Sanepar");
-  if (!Array.isArray(dados.features) || dados.exceededTransferLimit) throw new Error("Resposta incompleta da Sanepar");
+  const registros = [];
+  for (let pagina = 1, mais = true; mais; pagina++) {
+    if (pagina > PAGINAS_SANEPAR) throw new Error("Resposta incompleta da Sanepar");
+    qs.set("resultOffset", registros.length);
+    const dados = await buscarJson(`${SANEPAR_URL}?${qs}`, { cabecalhos: { "User-Agent": UA_NAVEGADOR, Referer: SANEPAR_REFERER }, timeout: 20000 });
+    if (dados.error) throw new Error(dados.error.message || "Erro da Sanepar");
+    if (!Array.isArray(dados.features)) throw new Error("Resposta inesperada da Sanepar");
+    registros.push(...dados.features);
+    mais = !!dados.exceededTransferLimit && dados.features.length > 0;
+  }
   const paradas = new Map();
-  for (const { attributes: a = {}, geometry } of dados.features) {
+  for (const { attributes: a = {}, geometry } of registros) {
     if (a.man_situacao === 4 || !geometry?.rings?.length) continue;
     const parada = {
       situacao: a.man_situacao,

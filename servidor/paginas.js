@@ -108,8 +108,10 @@ function textoDaCidade(d, servico) {
     ? `Em ${d.municipio}, a maioria recebe energia da ${empresa.nome}, que ainda não lemos: situação sem dados. Atendimento: ${empresa.telefone}. ${registra}`.trim()
     : !d.energia.ok ? `A ${fonte} ainda não respondeu: situação da energia sem dados.`
       : `${registra || `A ${fonte} não registra interrupção de energia em ${onde}.`} Leitura de ${formatarQuando(d.energia.atualizadoEm)}.`;
+  const semAgua = d.agua.filter(emCurso);
+  const previstas = d.agua.length - semAgua.length;
   const agua = !d.aguaEm ? `A água de ${d.municipio} ainda não foi lida: situação sem dados.`
-    : `A Sanepar ${d.agua.length ? `registra ${contar(d.agua.length, "interrupção", "interrupções")}` : "não registra interrupção"} de água em ${onde}. Leitura de ${formatarQuando(d.aguaEm)}. Não vale para quem recebe água de serviço municipal.`;
+    : `A Sanepar ${semAgua.length ? `registra ${contar(semAgua.length, "interrupção", "interrupções")}` : "não registra interrupção"} de água em ${onde}${previstas ? `, e há ${contar(previstas, "programada", "programadas")}` : ""}. Leitura de ${formatarQuando(d.aguaEm)}. Não vale para quem recebe água de serviço municipal.`;
   const internet = d.radar.some(r => r.servico === "internet") ? `Vários moradores de ${onde} relatam falha de internet.` : `Sem concentração de relatos de falha de internet em ${onde}.`;
   const nomes = { energia: `Falta de energia em ${onde}`, agua: `Falta de água em ${onde}`, internet: `Internet fora do ar em ${onde}` };
   return {

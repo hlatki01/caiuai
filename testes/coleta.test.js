@@ -145,6 +145,10 @@ test("coleta, histórico e estatísticas", async t => {
     const ler = async () => { esquecerAgua(); await app.cicloAgua(); };
     const abertas = () => consulta("select municipio, bairro, ausente_desde from ocorrencias where servico = 'agua' and fim is null order by municipio");
     const naRua = async (lat, lon) => { const a = (await api(`situacao?municipio=Curitiba&rua=X&pts=${lat},${lon}`)).corpo.agua; assert.equal(a.paradas[0]?.area, undefined); return a.paradas.length; };
+    fontes.sanepar = Array.from({ length: 45 }, (_, i) => agua({ man_motivo: `MOTIVO ${i}`, man_situacao: 4 - (i === 44), area: quadrado(-25.4, -49.2) }));
+    esquecerAgua();
+    assert.equal(await naRua(-25.4, -49.2), 1, "a única parada aberta está na terceira página");
+    await consulta("delete from ocorrencias where servico = 'agua'");
     // Duas áreas sobrepostas da mesma parada: quem está nas duas continua atingido.
     fontes.sanepar = [agua({ area: quadrado(-25.4, -49.2) }), agua({ man_protocolo: 2, area: quadrado(-25.4, -49.2, 0.002) })];
     esquecerAgua();

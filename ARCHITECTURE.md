@@ -28,7 +28,7 @@
 ## Fontes
 - **Copel:** uma resposta cobre o estado. Leitura a cada 2 minutos. A maioria vem sem previsão de retorno.
 - **Cocel:** Campo Largo e divisas, a cada 2 minutos, só por bairro. Ocorrência com 0 consumidores é ignorada, e painel parado há 2 horas vale como falha.
-- **Sanepar:** uma consulta por cidade, com a área de cada parada. A volta completa leva 30 minutos; cidade com aviso ativo ou parada aberta é lida a cada 10, e a que alguém abre, na hora (a resposta vale 5 minutos). Se ela recusar (403 ou 429), o rodízio para por uma hora.
+- **Sanepar:** uma consulta por cidade, com a área de cada parada, em páginas de 20 registros. A volta completa leva 30 minutos; cidade com aviso ativo ou parada aberta é lida a cada 10, e a que alguém abre, na hora (a resposta vale 5 minutos). Se ela recusar (403 ou 429), o rodízio para por uma hora.
 - **Internet:** nenhuma operadora publica dados abertos. Só relatos.
 - **População do ranking:** Censo 2022 do IBGE (tabela 4714). **Malha do mapa:** IBGE; `servidor/malha_ibge.json` é a versão mais precisa, para as contas de área. **Fundo:** OpenStreetMap; `public/fundo` guarda cópias em cinza das 20 imagens do zoom 6.
 

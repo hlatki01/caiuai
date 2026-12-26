@@ -44,6 +44,9 @@ test("páginas públicas e ranking", async t => {
     assert.match(cidade.csp, /script-src 'self' https:\/\/static\.cloudflareinsights\.com 'sha256-/);
     assert.match((await abrir("/agua/irati")).html, /<h1>Falta de água em Irati<\/h1>/);
     assert.match((await abrir("/irati/centro")).html, /Centro, Irati/);
+    fontes.sanepar = [agua(), agua({ man_situacao: 1, man_motivo: "MANOBRA", man_previsao_inicio: "03/01/2099 00:01" })];
+    await api("cidade?cidade=irati");
+    assert.match((await abrir("/agua/irati")).html, /registra 1 interrupção de água em Irati, e há 1 programada\. Leitura/);
     const outra = (await abrir("/guarapuava")).html;
     assert.match(outra, /maioria recebe energia da Energisa Sul-Sudeste, que ainda não lemos: situação sem dados/);
     assert.doesNotMatch(outra, /não registra interrupção de energia/);
