@@ -1,8 +1,8 @@
 // Visão do estado inteiro: indicadores e mapa. A água é lida por cidade, em rodízio.
 import { consulta, uma } from "./banco.js";
-import { cidadesComAgua, energiaListada, leituraDaEnergia } from "./coleta.js";
+import { CIDADES_DA_SANEPAR, cidadesComAgua, energiaListada, leituraDaEnergia } from "./coleta.js";
 import { radarAberto, VALIDADE_RELATO } from "./comunidade.js";
-import { DISTRIBUIDORAS } from "./distribuidoras.js";
+import { DISTRIBUIDORAS, SEM_SANEPAR } from "./distribuidoras.js";
 import { MUNICIPIOS } from "./enderecos.js";
 import { centroDe } from "./malha.js";
 import { compacto, memorizar } from "./util.js";
@@ -17,7 +17,7 @@ const relatosAbertos = () => consulta(`select r.municipio, r.bairro, r.servico, 
 
 async function estadoDaAgua() {
   const fonte = await uma("select ultima_ok, ultima_ok > now() - interval '40 minutes' as atual from fontes where fonte = 'sanepar'");
-  return { cidades: cidadesComAgua(), total: MUNICIPIOS.length, atualizadoEm: fonte?.ultima_ok ?? null, atual: !!fonte?.atual };
+  return { cidades: cidadesComAgua(), total: CIDADES_DA_SANEPAR.length, atualizadoEm: fonte?.ultima_ok ?? null, atual: !!fonte?.atual };
 }
 
 export const painel = memorizar(VALIDADE, async () => {
@@ -49,6 +49,7 @@ export const mapaDoEstado = memorizar(VALIDADE, async () => {
     energia: { ...leituraDaEnergia(),
       itens: energiaListada().map(o => ({ ...publica(o), ponto: o.pontos.length ? centro(o.pontos) : pontoDoBairro(o.municipio, o.bairro) })) },
     semEnergia: Object.entries(DISTRIBUIDORAS).filter(([, e]) => !e.lida).map(([municipio, e]) => ({ municipio, empresa: e.nome })),
+    semAgua: SEM_SANEPAR,
     agua: { ...fonteAgua, itens: agua.map(o => ({ ...publica(o), ponto: o.area ? centroDe(o.area[0]) : pontoDoBairro(o.municipio, o.bairro) })) },
     relatos: relatos.map(r => ({ ...r, ponto: pontoDoBairro(r.municipio, r.bairro) })),
     radar: radar.map(r => ({ ...r, ponto: pontoDoBairro(r.municipio, r.bairro) })),

@@ -19,6 +19,7 @@ services:
       - "127.0.0.1:3100:3000"
     volumes:
       - ./simulador.js:/app/homologacao/simulador.js:ro
+      - ./sanepar.js:/app/homologacao/sanepar.js:ro
       - ../data/municipios_pr.json:/app/data/municipios_pr.json:ro
     tmpfs: [/tmp]
     read_only: true

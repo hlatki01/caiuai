@@ -8,7 +8,7 @@
 | Módulo | Cuida de |
 |---|---|
 | `fontes.js`, `coleta.js` | ler Copel, Cocel e Sanepar e transformar as leituras em ocorrências com histórico |
-| `distribuidoras.js`, `malha.js` | empresa principal de cada cidade, limites dos municípios e contas de área |
+| `distribuidoras.js`, `malha.js` | empresa principal de cada cidade, outras que atendem uma parte, cidades sem a Sanepar, limites dos municípios e contas de área |
 | `estatisticas.js`, `painel.js`, `paginas.js` | histórico do endereço, painel e mapa do estado, páginas públicas, ranking e SEO |
 | `avisos.js`, `envio.js` | decidir, enfileirar e entregar por e-mail, WhatsApp e Web Push |
 | `inscricoes.js`, `conta.js` | canais, preferências, conta opcional, exportação e exclusão de dados |

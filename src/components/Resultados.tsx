@@ -145,6 +145,7 @@ function CartaoEnergia({ energia, cidade, ehBairro }: { energia: Energia | null;
   const rodape = (
     <p className="text-xs leading-relaxed text-muted-foreground">
       {energia.erro ? <span className="text-amber-700 dark:text-amber-200/90">{energia.erro} </span> : null}
+      {energia.ressalva ? <span className="mb-1 block text-sm text-foreground">{energia.ressalva}</span> : null}
       {empresa && !ehBairro ? `Os avisos de energia ainda não funcionam por rua em ${cidade}. ` : ""}Consulta{atualizado ? ` às ${atualizado}` : ""} · Atualização a cada 15 min
     </p>
   );
@@ -267,6 +268,14 @@ function CartaoAgua({ agua }: { agua: Agua | null }) {
     return (
       <Cartao tom="neutro" fonte="Água · Sanepar" titulo="Verificando paradas no abastecimento" selo="..." icone={icone}>
         <Esqueleto />
+      </Cartao>
+    );
+  }
+
+  if (agua.ressalva && !agua.paradas.length) {
+    return (
+      <Cartao tom="neutro" fonte="Água" titulo="Não sabemos se há falta de água aqui" selo="Sem dados" icone={icone}>
+        <p>{agua.ressalva} Por isso, não há aviso oficial de falta de água neste endereço.</p>
       </Cartao>
     );
   }

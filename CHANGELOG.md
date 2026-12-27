@@ -1,5 +1,9 @@
 # Mudanças
 
+## Avisos de dados que faltam (27/12/2026)
+- Em 37 cidades, a consulta, a página da cidade e o resumo avisam que uma parte dos moradores é de outra empresa ou de cooperativa rural, sem dados aqui.
+- Nas 55 cidades em que a água não é da Sanepar, aparece "sem dados", e não "sem interrupção". Vale também para o resumo, o histórico, o mapa e o cartão de compartilhar.
+
 ## Outras empresas e água por cidade (26/12/2026)
 - Sete cidades em que a maioria não é cliente da Copel mostram a empresa certa e o telefone. Sem leitura dela, aparece "sem dados", e não "sem interrupção".
 - Campo Largo passa a usar os dados da Cocel, por bairro.

@@ -1,7 +1,7 @@
 // Decide o que avisar, guarda na fila e entrega. A fila vive no banco: sobrevive a reinícios.
 import { consulta, transacao, uma } from "./banco.js";
 import { atinge, atingeAgua, bairroDaEnergia, energiaAberta } from "./coleta.js";
-import { distribuidora, empresaDa } from "./distribuidoras.js";
+import { distribuidora, empresaDa, ressalvaDaAgua, ressalvaDaEnergia } from "./distribuidoras.js";
 import { bairroAproximado, acharMunicipio } from "./enderecos.js";
 import { enviarEmail, enviarPush, enviarWhatsapp, modeloEmail, publicUrl } from "./envio.js";
 import { ocorrenciasDoLocal, partesLocais } from "./estatisticas.js";
@@ -192,7 +192,8 @@ export async function gerarResumos(agora = new Date()) {
       linhas.push(lista.length
         ? `${nome}: ${lista.length} ${lista.length === 1 ? "interrupção" : "interrupções"}${lista.some(o => !o.fim) ? ", com uma em andamento" : ""}.`
         : servico === "energia" && empresa && !empresa.lida ? `Energia: sem dados da ${empresa.nome}, que atende ${s.municipio}.`
-          : `${nome}: nenhuma interrupção registrada.`);
+          : servico === "agua" && ressalvaDaAgua(s.municipio) ? `Água: sem dados. ${ressalvaDaAgua(s.municipio)}`
+            : [`${nome}: nenhuma interrupção registrada.`, servico === "energia" && ressalvaDaEnergia(s.municipio)].filter(Boolean).join(" "));
     }
     await enfileirar(consulta, s.id, { chave: `resumo|${p.dia}`, tipo: "resumo",
       titulo: dias === 1 ? "Resumo das últimas 24 horas" : "Resumo da semana", linhas });

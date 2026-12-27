@@ -1,7 +1,7 @@
 // Histórico oficial de um endereço ou cidade, limitado ao que foi realmente monitorado.
 import { consulta } from "./banco.js";
 import { atinge, atingeAgua } from "./coleta.js";
-import { distribuidora } from "./distribuidoras.js";
+import { distribuidora, SEM_SANEPAR } from "./distribuidoras.js";
 
 const DIA = 86400000;
 const TZ = "America/Sao_Paulo";
@@ -35,7 +35,7 @@ export function partesLocais(data) {
 
 /** O que cobre o município: a Copel lê o estado de uma vez; a Cocel e a Sanepar, por cidade. Sem fonte, nada foi monitorado. */
 function coberturaDe(servico, municipio) {
-  if (servico === "agua") return ["sanepar", municipio];
+  if (servico === "agua") return SEM_SANEPAR.includes(municipio) ? [null, null] : ["sanepar", municipio];
   const empresa = distribuidora(municipio);
   return !empresa ? ["copel", "PR"] : empresa.lida ? ["cocel", municipio] : [null, null];
 }

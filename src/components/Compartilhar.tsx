@@ -14,6 +14,7 @@ function resumir(selecao: Selecao, dados: Situacao) {
   const local = bairro ? `${bairro}, ${selecao.municipio}` : selecao.municipio;
   const falta = dados.energia.interrupcoes.filter(i => i.afeta);
   const paradas = dados.agua.paradas;
+  const semAgua = !!dados.agua.ressalva && !paradas.length;
   const { empresa } = dados.energia;
   const previsao = (v: string | null) => (v ? `previsão ${fmtHoraIso(v)}` : "sem previsão informada");
   const linhas: Linha[] = [
@@ -21,12 +22,13 @@ function resumir(selecao: Selecao, dados: Situacao) {
       : falta.length ? { texto: `${falta.every(i => i.programada) ? "Desligamento programado" : "Interrupção"} · ${fmtNumero(falta.reduce((t, i) => t + i.consumidores, 0))} consumidores · ${previsao(falta[0].previsao)}`, cor: "#fbbf24" }
       : empresa && !empresa.lida ? { texto: `Sem dados da ${empresa.nome}`, cor: "#94a3b8" }
       : empresa && dados.energia.interrupcoes.length ? { texto: `Interrupção em outros bairros de ${selecao.municipio}`, cor: "#fbbf24" }
-      : { texto: "Sem interrupção registrada", cor: "#34d399" }) },
-    { servico: "Água", ...(!dados.agua.ok ? { texto: "Sanepar sem resposta", cor: "#94a3b8" }
+      : { texto: `Sem interrupção registrada${dados.energia.ressalva ? " pela Copel" : ""}`, cor: "#34d399" }) },
+    { servico: "Água", ...(semAgua ? { texto: "Sem dados: não é da Sanepar", cor: "#94a3b8" }
+      : !dados.agua.ok ? { texto: "Sanepar sem resposta", cor: "#94a3b8" }
       : paradas.length ? { texto: `${paradas[0].situacaoTexto} · ${previsao(paradas[0].normalizacao ?? paradas[0].fim)}`, cor: "#fbbf24" }
       : { texto: "Sem interrupção registrada", cor: "#34d399" }) },
   ];
-  return { local, linhas, fontes: `${empresa?.nome ?? "Copel"} e Sanepar`, url: `${location.origin}/${slugDe(selecao.municipio)}${bairro ? `/${slugDe(bairro)}` : ""}` };
+  return { local, linhas, fontes: `${empresa?.nome ?? "Copel"}${semAgua ? "" : " e Sanepar"}`, url: `${location.origin}/${slugDe(selecao.municipio)}${bairro ? `/${slugDe(bairro)}` : ""}` };
 }
 
 function quebrar(c: CanvasRenderingContext2D, texto: string, largura: number) {

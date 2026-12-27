@@ -89,7 +89,7 @@ test("conta, painel e dados pessoais", async t => {
     const m = await mapaDoEstado();
     t.mock.timers.reset();
     assert.deepEqual([p.energia.interrupcoes, p.energia.consumidores, p.energia.municipios], [2, 17, 2]);
-    assert.deepEqual([p.agua.interrupcoes, p.agua.cidades, p.agua.total], [1, 134, 399]);
+    assert.deepEqual([p.agua.interrupcoes, p.agua.cidades, p.agua.total], [1, 119, 344]);
     assert.equal(m.energia.itens.length, 2);
     assert.equal(m.agua.itens[0].bairro.length > 0, true);
     assert.doesNotMatch(JSON.stringify(m.agua), /-25\.4672|Rua A/);

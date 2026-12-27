@@ -27,6 +27,8 @@ export type Empresa = { nome: string; telefone: string; lida: boolean };
 
 export type Energia = {
   empresa?: Empresa | null;
+  /** Parte da cidade é de outra empresa, que não lemos. */
+  ressalva?: string | null;
   ok: boolean;
   erro: string | null;
   atualizadoEm: string | null;
@@ -48,6 +50,8 @@ export type Agua = {
   ok: boolean;
   erro: string | null;
   atualizadoEm: string | null;
+  /** A água não é da Sanepar: sem parada, não quer dizer normal. */
+  ressalva?: string | null;
   paradas: Parada[];
 };
 
@@ -381,6 +385,7 @@ export type DadosMapaEstado = {
   energia: { ok: boolean; atual: boolean; atualizadoEm: string | null; itens: ItemMapa[] };
   agua: { cidades: number; total: number; atual: boolean; atualizadoEm: string | null; itens: ItemMapa[] };
   semEnergia?: { municipio: string; empresa: string }[];
+  semAgua?: string[];
   relatos: { municipio: string; bairro: string; servico: Servico; operadora: string | null; pessoas: number; inicio: string; ponto: [number, number] | null }[];
   radar: (AlertaRadar & { ponto: [number, number] | null })[];
 };
@@ -388,9 +393,9 @@ export const buscarMapaEstado = (signal?: AbortSignal) => getJson<DadosMapaEstad
 
 export type DadosCidade = {
   municipio: string; slug: string; bairro: { nome: string; slug: string; ponto: [number, number] } | null;
-  energia: { empresa?: Empresa | null; ok: boolean; atual: boolean; atualizadoEm: string | null; abertas: { id: number; bairro: string; slug: string | null; consumidores: number; inicio: string; previsao: string | null; equipe: string | null; programada: boolean }[] };
+  energia: { empresa?: Empresa | null; ressalva?: string | null; ok: boolean; atual: boolean; atualizadoEm: string | null; abertas: { id: number; bairro: string; slug: string | null; consumidores: number; inicio: string; previsao: string | null; equipe: string | null; programada: boolean }[] };
   agua: { bairro: string; inicio: string; previsao: string | null; situacao: number; motivo: string | null }[];
-  aguaEm: string | null;
+  aguaEm: string | null; aguaRessalva?: string | null;
   radar: AlertaRadar[]; relatos24h: number;
   mes: { quantidade: number; mediaMs: number | null; maiorMs: number | null; monitoradoMs: number };
   bairros: { nome: string; slug: string; registros: number }[];

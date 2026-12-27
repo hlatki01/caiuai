@@ -1,7 +1,7 @@
 // Compara cada leitura das fontes com o que está aberto no banco e guarda o histórico.
 import { setTimeout as esperar } from "node:timers/promises";
 import { consulta, transacao } from "./banco.js";
-import { daCocel, distribuidora, empresaDa } from "./distribuidoras.js";
+import { daCocel, distribuidora, empresaDa, ressalvaDaAgua, ressalvaDaEnergia, SEM_SANEPAR } from "./distribuidoras.js";
 import { acharMunicipio, bairroAproximado, MUNICIPIOS } from "./enderecos.js";
 import { lerCocel, lerCopel, lerSanepar } from "./fontes.js";
 import { caixaDe, centroDe, naArea, recortar } from "./malha.js";
@@ -188,7 +188,7 @@ export const energiaListada = () => energia.lista.filter(o => !o.ausente_desde);
 export function leituraDaEnergia(municipio = null) {
   const empresa = distribuidora(municipio);
   const em = energia.em[empresa?.lida ? "cocel" : "copel"] ?? null;
-  return { ok: !!em, atual: !!em && Date.now() - tempo(em) <= VALIDADE_ENERGIA, atualizadoEm: iso(em), empresa };
+  return { ok: !!em, atual: !!em && Date.now() - tempo(em) <= VALIDADE_ENERGIA, atualizadoEm: iso(em), empresa, ressalva: ressalvaDaEnergia(municipio) };
 }
 /** Bairro para cruzar com a lista. Nessas cidades a nossa base só tem os bairros da Copel, e o mais próximo enganaria. */
 export const bairroDaEnergia = (municipio, pontos, informado) =>
@@ -196,10 +196,10 @@ export const bairroDaEnergia = (municipio, pontos, informado) =>
 
 function montarEnergia(municipio, pontos, informado) {
   const bairro = bairroDaEnergia(municipio, pontos, informado);
-  const { ok, atual, atualizadoEm, empresa } = leituraDaEnergia(municipio.nome);
+  const { ok, atual, atualizadoEm, empresa, ressalva } = leituraDaEnergia(municipio.nome);
   const fonte = empresa?.lida ? empresa.nome : "Copel";
   if (!ok) {
-    return { ok, erro: `Não foi possível consultar a ${fonte} agora. Tente novamente em instantes.`, atualizadoEm, empresa,
+    return { ok, erro: `Não foi possível consultar a ${fonte} agora. Tente novamente em instantes.`, atualizadoEm, empresa, ressalva,
       bairroAproximado: bairro, interrupcoes: [] };
   }
   const interrupcoes = energiaListada().filter(o => o.municipio === municipio.nome).map(o => {
@@ -212,7 +212,7 @@ function montarEnergia(municipio, pontos, informado) {
     };
   }).sort((a, b) => Number(b.afeta) - Number(a.afeta) || (a.distancia ?? 1e9) - (b.distancia ?? 1e9));
   return { ok, erro: atual ? null : `Não foi possível atualizar os dados da ${fonte} agora. Mostrando a última leitura.`,
-    atualizadoEm, empresa, bairroAproximado: bairro, interrupcoes };
+    atualizadoEm, empresa, ressalva, bairroAproximado: bairro, interrupcoes };
 }
 
 /* ---------------------------------- Água ---------------------------------- */
@@ -321,8 +321,9 @@ export async function coletarAgua() {
 /** Lê a cidade que alguém abriu, sem segurar a página se a Sanepar demorar. */
 export const atualizarAgua = m => Promise.race([aguaDaCidade(m).catch(() => {}), esperar(4000, null, { ref: false })]);
 export const aguaAtualizadaEm = municipio => iso(aguaLida.get(municipio));
+export const CIDADES_DA_SANEPAR = MUNICIPIOS.filter(m => !SEM_SANEPAR.includes(m.nome));
 /** Cidades com leitura recente: a volta completa mais uma folga. */
-export const cidadesComAgua = () => MUNICIPIOS.filter(m => Date.now() - (tempo(aguaLida.get(m.nome)) ?? 0) < 1.5 * VOLTA_AGUA).length;
+export const cidadesComAgua = () => CIDADES_DA_SANEPAR.filter(m => Date.now() - (tempo(aguaLida.get(m.nome)) ?? 0) < 1.5 * VOLTA_AGUA).length;
 
 /* -------------------------------- Consulta -------------------------------- */
 
@@ -333,7 +334,7 @@ export async function situacao(municipio, pontos, bairroInformado = null) {
     () => ({ ok: false, erro: "Não foi possível consultar a Sanepar agora. Tente novamente em instantes.", atualizadoEm: null, paradas: [] }),
   );
   const energia = montarEnergia(municipio, pontos, bairroInformado);
-  return { municipio: municipio.nome, bairroAproximado: energia.bairroAproximado, energia, agua };
+  return { municipio: municipio.nome, bairroAproximado: energia.bairroAproximado, energia, agua: { ...agua, ressalva: ressalvaDaAgua(municipio.nome) } };
 }
 
 export async function iniciarEstado() {

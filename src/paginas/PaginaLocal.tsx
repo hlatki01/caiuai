@@ -28,6 +28,7 @@ function Energia({ d }: { d: DadosCidade }) {
           {programadas > 0 && ` ${contar(programadas, "programada", "programadas")}.`}
         </p>
         <p className="mt-1 text-xs text-muted-foreground">{e.atual ? `${semDados ? "Copel" : nome} lida` : "Dados desatualizados, última leitura"} às {fmtHoraCurta(e.atualizadoEm)}</p>
+        {e.ressalva && <p className="mt-2 text-sm">{e.ressalva}</p>}
         {e.abertas.length > 0 && (
           <ul className="mt-4 divide-y divide-border rounded-xl border border-border text-sm">
             {e.abertas.slice(0, todas ? undefined : 8).map(o => (
@@ -93,7 +94,7 @@ export function PaginaLocal({ servico, cidade, bairro }: { servico?: Servico; ci
             <section aria-labelledby="agua" className="rounded-xl border border-border bg-card p-5 text-sm">
               <h2 id="agua" className="flex items-center gap-2 text-lg font-semibold"><Droplets size={18} style={{ color: "var(--agua)" }} /> Água</h2>
               {d.agua.length > 0 && <ul className="mt-3 space-y-3">{d.agua.map((a, i) => <li key={i}><p><span className="font-medium">{tituloBairro(a.bairro)}</span>{a.situacao === 1 && <span className="text-muted-foreground"> · programada para {fmtHoraIso(a.inicio)}</span>}</p><Andamento inicio={a.inicio} previsao={a.previsao} /></li>)}</ul>}
-              <p className="mt-3 leading-relaxed text-muted-foreground">{d.aguaEm ? `${d.agua.length ? "" : "Nenhuma interrupção registrada pela Sanepar. "}Leitura às ${fmtHoraCurta(d.aguaEm)}. Não vale para quem recebe água de serviço municipal.` : `Ainda não lemos a água de ${d.municipio}. Isto não quer dizer que está normal.`}</p>
+              <p className="mt-3 leading-relaxed text-muted-foreground">{d.aguaRessalva && !d.agua.length ? `${d.aguaRessalva} Isto não quer dizer que está normal.` : d.aguaEm ? `${d.agua.length ? "" : "Nenhuma interrupção registrada pela Sanepar. "}Leitura às ${fmtHoraCurta(d.aguaEm)}. Não vale para quem recebe água de serviço municipal.` : `Ainda não lemos a água de ${d.municipio}. Isto não quer dizer que está normal.`}</p>
             </section>
           )}
           {(!servico || servico === "internet") && (

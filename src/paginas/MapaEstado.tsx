@@ -322,6 +322,7 @@ export default function MapaEstado() {
           {!dados.energia.ok ? <p className="font-medium">A Copel ainda não respondeu: a energia está sem dados, e não normal.</p>
             : <p className="text-muted-foreground">{dados.energia.atual ? "Copel lida" : "Copel desatualizada, última leitura"} às {fmtHoraCurta(dados.energia.atualizadoEm)}. {contar(pontos.length, "registro", "registros")} com estes filtros.</p>}
           {!!cidadesSemEnergia?.length && <p className="mt-1 text-muted-foreground">Energia sem dados onde a maioria é de outra empresa: {cidadesSemEnergia.map(c => `${c.municipio} (${c.empresa})`).join(", ")}.</p>}
+          {!!dados.semAgua?.length && <details className="mt-1 text-muted-foreground"><summary className="cursor-pointer">Água sem dados em {dados.semAgua.length} cidades que não são da Sanepar</summary><p className="mt-1">{dados.semAgua.join(", ")}.</p></details>}
         </>}
       </div>
 

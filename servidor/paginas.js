@@ -4,7 +4,7 @@ import path from "node:path";
 import { consulta, uma } from "./banco.js";
 import { aguaAtualizadaEm, atinge, atingeAgua, energiaListada, leituraDaEnergia } from "./coleta.js";
 import { radarAberto } from "./comunidade.js";
-import { distribuidora } from "./distribuidoras.js";
+import { distribuidora, ressalvaDaAgua } from "./distribuidoras.js";
 import { bairroPorSlug, MUNICIPIOS, municipioPorSlug } from "./enderecos.js";
 import { publicUrl } from "./envio.js";
 import { ocorrenciasDoLocal, periodosMonitorados, resumir, soma } from "./estatisticas.js";
@@ -46,7 +46,7 @@ export async function dadosDaCidade(cidade, bairroSlug = null) {
       abertas: abertas.sort((x, y) => (y.consumidores ?? 0) - (x.consumidores ?? 0)).map(o => ({ id: o.id, bairro: o.bairro, slug: bairroPorSlug(m, slug(o.bairro)) && slug(o.bairro), consumidores: o.consumidores ?? 0,
         inicio: o.inicio, previsao: o.previsao, equipe: o.equipe, programada: o.programada || !emCurso(o) })) },
     agua: agua.filter(o => !b || atingeAgua(o, local.pontos, b.bairro)).map(({ municipio: _m, area: _a, ...o }) => o),
-    aguaEm: aguaAtualizadaEm(m.nome),
+    aguaEm: aguaAtualizadaEm(m.nome), aguaRessalva: ressalvaDaAgua(m.nome),
     radar: radar.filter(doBairro),
     relatos24h: relatos.n,
     mes: { quantidade, mediaMs, maiorMs, monitoradoMs },
@@ -107,10 +107,11 @@ function textoDaCidade(d, servico) {
   const energia = empresa && !empresa.lida
     ? `Em ${d.municipio}, a maioria recebe energia da ${empresa.nome}, que ainda não lemos: situação sem dados. Atendimento: ${empresa.telefone}. ${registra}`.trim()
     : !d.energia.ok ? `A ${fonte} ainda não respondeu: situação da energia sem dados.`
-      : `${registra || `A ${fonte} não registra interrupção de energia em ${onde}.`} Leitura de ${formatarQuando(d.energia.atualizadoEm)}.`;
+      : `${registra || `A ${fonte} não registra interrupção de energia em ${onde}.`} Leitura de ${formatarQuando(d.energia.atualizadoEm)}.${d.energia.ressalva ? ` ${d.energia.ressalva}` : ""}`;
   const semAgua = d.agua.filter(emCurso);
   const previstas = d.agua.length - semAgua.length;
-  const agua = !d.aguaEm ? `A água de ${d.municipio} ainda não foi lida: situação sem dados.`
+  const agua = d.aguaRessalva && !d.agua.length ? `${d.aguaRessalva} Situação sem dados.`
+    : !d.aguaEm ? `A água de ${d.municipio} ainda não foi lida: situação sem dados.`
     : `A Sanepar ${semAgua.length ? `registra ${contar(semAgua.length, "interrupção", "interrupções")}` : "não registra interrupção"} de água em ${onde}${previstas ? `, e há ${contar(previstas, "programada", "programadas")}` : ""}. Leitura de ${formatarQuando(d.aguaEm)}. Não vale para quem recebe água de serviço municipal.`;
   const internet = d.radar.some(r => r.servico === "internet") ? `Vários moradores de ${onde} relatam falha de internet.` : `Sem concentração de relatos de falha de internet em ${onde}.`;
   const nomes = { energia: `Falta de energia em ${onde}`, agua: `Falta de água em ${onde}`, internet: `Internet fora do ar em ${onde}` };

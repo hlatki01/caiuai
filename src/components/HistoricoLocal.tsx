@@ -63,7 +63,7 @@ export function HistoricoLocal({ selecao }: { selecao: Selecao }) {
           {erro ? <p role="alert">{erro}</p> : !dados ? <p className="text-muted-foreground">{periodo === "datas" && !de ? "Escolha a data inicial, de até 12 meses atrás." : "Carregando histórico…"}</p> : !dados.monitoradoDesde ? (
             <p className="leading-relaxed">
               {servico === "agua"
-                ? "Ainda não há histórico da água desta cidade neste período. Ele começa com a primeira leitura."
+                ? "Não houve leitura da água desta cidade neste período."
                 : "Não houve leitura da empresa que atende esta cidade neste período."}
             </p>
           ) : (

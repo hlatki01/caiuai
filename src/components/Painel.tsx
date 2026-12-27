@@ -42,7 +42,7 @@ export function Painel() {
             texto={!e!.ok ? "A Copel ainda não respondeu" : !e!.interrupcoes ? "Nenhuma interrupção registrada" : `${e!.consumidores === 1 ? "consumidor" : "consumidores"} sem energia, em ${contar(e!.interrupcoes, "interrupção", "interrupções")} de ${contar(e!.municipios, "município", "municípios")}`} nota={lida(e!.atualizadoEm, e!.atual)} />
           <Bloco icone={<Droplets size={16} style={{ color: "var(--agua)" }} />} titulo="Água · Sanepar" valor={!a!.cidades ? "Sem dados" : a!.interrupcoes ? fmtNumero(a!.interrupcoes) : "Nenhuma"}
             texto={!a!.cidades ? "Nenhuma cidade lida ainda" : `${a!.interrupcoes < 2 ? "interrupção" : "interrupções"} em ${contar(a!.cidades, "cidade lida", "cidades lidas")} de ${a!.total}${a!.programadas ? `, mais ${contar(a!.programadas, "programada", "programadas")}` : ""}`}
-            nota={`${lida(a!.atualizadoEm, a!.atual)}. Cerca de 55 cidades têm serviço próprio de água, sem dados aqui.`} />
+            nota={`${lida(a!.atualizadoEm, a!.atual)}. As demais têm outro serviço de água, sem dados aqui.`} />
           <Bloco icone={<Users size={16} />} titulo="Comunidade" valor={d.relatos24h ? fmtNumero(d.relatos24h) : "Nenhum"} texto={`${d.relatos24h < 2 ? "relato" : "relatos"} de moradores em 24 horas`} nota="Ainda sem confirmação oficial" />
         </>}
       </div>

@@ -50,6 +50,10 @@ test("páginas públicas e ranking", async t => {
     const outra = (await abrir("/guarapuava")).html;
     assert.match(outra, /maioria recebe energia da Energisa Sul-Sudeste, que ainda não lemos: situação sem dados/);
     assert.doesNotMatch(outra, /não registra interrupção de energia/);
+    const rondon = (await abrir("/marechal-candido-rondon")).html;
+    assert.match(rondon, /parte de Marechal Cândido Rondon recebe energia de cooperativa rural, sem dados aqui/);
+    assert.match(rondon, /não é da Sanepar[^<]*Situação sem dados/);
+    assert.doesNotMatch(rondon, /não registra interrupção de água/);
   });
 
   await t.test("endereço inexistente responde 404 e fica fora dos buscadores", async () => {

@@ -336,6 +336,19 @@ test("ciclo de vida dos avisos", async t => {
     assert.equal(envios.length, 0);
   });
 
+  await t.test("o resumo não diz que está normal onde faltam dados", async () => {
+    const { gerarResumos } = await import("../servidor/avisos.js");
+    const [antes] = await consulta("select id, municipio, resumo, ativo, confirmado, pausado_ate from inscricoes limit 1");
+    await consulta("update inscricoes set municipio = 'Marechal Cândido Rondon', resumo = 'diario', ativo = true, confirmado = true, pausado_ate = null where id = $1", [antes.id]);
+    await gerarResumos(new Date("2030-01-02T12:00:00Z"));
+    const [{ linhas }] = await consulta("select linhas from avisos where inscricao_id = $1 and chave = 'resumo|2030-01-02'", [antes.id]);
+    assert.match(linhas[0], /^Energia: nenhuma interrupção registrada\. Vale só para clientes da Copel/);
+    assert.match(linhas[1], /^Água: sem dados\. A água de Marechal Cândido Rondon não é da Sanepar/);
+    await consulta("delete from avisos where inscricao_id = $1 and chave = 'resumo|2030-01-02'", [antes.id]);
+    await consulta("update inscricoes set municipio = $2, resumo = $3, ativo = $4, confirmado = $5, pausado_ate = $6 where id = $1",
+      [antes.id, antes.municipio, antes.resumo, antes.ativo, antes.confirmado, antes.pausado_ate]);
+  });
+
   await t.test("link vencido não ativa e a limpeza remove o pedido", async () => {
     await consulta("update inscricoes set solicitado_em = now() - interval '1 hour'");
     assert.equal((await api("inscricoes", { ...LOCAL, email: "nova@example.org", aceite: true })).status, 202);

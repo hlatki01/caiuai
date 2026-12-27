@@ -157,7 +157,7 @@ test("coleta, histórico e estatísticas", async t => {
     assert.equal((await api("historico?servico=agua&municipio=Curitiba&rua=X&pts=-25.4,-49.2")).corpo.quantidade, 1);
     assert.equal((await api("historico?servico=agua&municipio=Curitiba&rua=X&pts=-25.41,-49.2")).corpo.quantidade, 0);
     for (let i = 0; i < 3; i++) await ler();
-    assert.equal(cidadesComAgua(), 399, "três ciclos leem o estado todo");
+    assert.equal(cidadesComAgua(), 344, "três ciclos leem todas as cidades da Sanepar");
     assert.equal((await abertas()).length, 1, "a parada não se repete nas cidades vizinhas");
     fontes.sanepar = "fora";
     await ler(); await ler();
@@ -211,5 +211,27 @@ test("coleta, histórico e estatísticas", async t => {
     assert.deepEqual([corpo.energia.empresa.nome, corpo.energia.empresa.lida], ["Energisa Sul-Sudeste", false]);
     assert.equal((await api("historico?municipio=Guarapuava&rua=X&pts=-25.39,-51.46")).corpo.monitoradoDesde, null);
     assert.equal((await api("situacao?municipio=Irati&rua=X&pts=-25.4672,-50.6511")).corpo.energia.empresa, null);
+  });
+
+  await t.test("as listas de outras empresas só têm cidades que existem, sem repetição", async () => {
+    const { DISTRIBUIDORAS, ressalvaDaEnergia, SEM_SANEPAR } = await import("../servidor/distribuidoras.js");
+    const { MUNICIPIOS } = await import("../servidor/enderecos.js");
+    const nomes = new Set(MUNICIPIOS.map(m => m.nome));
+    assert.deepEqual([...SEM_SANEPAR, ...Object.keys(DISTRIBUIDORAS)].filter(n => !nomes.has(n)), []);
+    assert.equal(new Set(SEM_SANEPAR).size, 55);
+    // Um nome escrito errado na lista não acharia a cidade e o total cairia.
+    const parciais = [...nomes].filter(ressalvaDaEnergia);
+    assert.equal(parciais.length, 37);
+    assert.deepEqual(parciais.filter(n => DISTRIBUIDORAS[n]), []);
+  });
+
+  await t.test("cidade com outra empresa em parte ou com outro serviço de água avisa que faltam dados", async () => {
+    fontes.sanepar = [];
+    const rondon = (await api("situacao?municipio=Marechal Cândido Rondon&rua=X&pts=-24.5561,-54.0567")).corpo;
+    assert.match(rondon.energia.ressalva, /parte de Marechal Cândido Rondon recebe energia de cooperativa rural/);
+    assert.match(rondon.agua.ressalva, /não é da Sanepar/);
+    assert.equal((await api("historico?servico=agua&municipio=Marechal Cândido Rondon&rua=X&pts=-24.5561,-54.0567")).corpo.monitoradoDesde, null);
+    const irati = (await api("situacao?municipio=Irati&rua=X&pts=-25.4672,-50.6511")).corpo;
+    assert.deepEqual([irati.energia.ressalva, irati.agua.ressalva], [null, null]);
   });
 });
