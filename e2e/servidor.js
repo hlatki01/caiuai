@@ -1,5 +1,6 @@
 // Cada teste recebe um servidor e um banco próprios, em pasta descartável, sem o .env e com tudo simulado.
 import fs from "node:fs";
+import net from "node:net";
 import path from "node:path";
 import { execFileSync, spawn } from "node:child_process";
 import { once } from "node:events";
@@ -15,7 +16,11 @@ export const test = base.extend({
   /** A escolha no aviso de privacidade. Nulo: primeira visita, com o aviso na tela. */
   contagem: ["sim", { option: true }],
   servidor: [async ({ cenarioInicial }, use, info) => {
-    const porta = 3200 + info.parallelIndex;
+    // Porta livre dada pelo sistema: numa fixa, outro programa da máquina responderia quando o teste derruba o servidor.
+    const sonda = net.createServer().listen(0, "127.0.0.1");
+    await once(sonda, "listening");
+    const porta = sonda.address().port;
+    await new Promise(ok => sonda.close(ok));
     const nome = `e2e_${info.parallelIndex}`;
     const pasta = path.resolve(`.teste-e2e-${info.parallelIndex}`);
     fs.rmSync(pasta, { recursive: true, force: true });
