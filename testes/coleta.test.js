@@ -226,11 +226,21 @@ test("coleta, histórico e estatísticas", async t => {
   });
 
   await t.test("cidade com outra empresa em parte ou com outro serviço de água avisa que faltam dados", async () => {
+    const { esquecerAgua } = await import("../servidor/coleta.js");
     fontes.sanepar = [];
     const rondon = (await api("situacao?municipio=Marechal Cândido Rondon&rua=X&pts=-24.5561,-54.0567")).corpo;
     assert.match(rondon.energia.ressalva, /parte de Marechal Cândido Rondon recebe energia de cooperativa rural/);
     assert.match(rondon.agua.ressalva, /não é da Sanepar/);
     assert.equal((await api("historico?servico=agua&municipio=Marechal Cândido Rondon&rua=X&pts=-24.5561,-54.0567")).corpo.monitoradoDesde, null);
+    // Parada de Pontal do Paraná cuja área passa do limite: não é falta de água em Paranaguá.
+    fontes.sanepar = [agua({ area: quadrado(-25.571, -48.3641) })];
+    await consulta(`insert into ocorrencias (servico, codigo, municipio, bairro, inicio, vista_em, vista_ultima, area)
+      values ('agua', 'antiga', 'Paranaguá', 'ILHA DO MEL', now(), now(), now(), '[]')`);
+    for (let i = 0; i < 2; i++) {
+      esquecerAgua();
+      assert.deepEqual((await api("situacao?municipio=Paranaguá&rua=Ilha do Mel&bairro=ILHA DO MEL&pts=-25.571,-48.3641")).corpo.agua.paradas, []);
+    }
+    assert.equal((await consulta("select 1 from ocorrencias where municipio = 'Paranaguá' and fim is null")).length, 0, "a que já estava aberta encerra");
     const irati = (await api("situacao?municipio=Irati&rua=X&pts=-25.4672,-50.6511")).corpo;
     assert.deepEqual([irati.energia.ressalva, irati.agua.ressalva], [null, null]);
   });

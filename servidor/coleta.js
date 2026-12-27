@@ -235,7 +235,9 @@ let recusadaEm = 0;
 function aguaDaCidade(m) {
   const salvo = cacheAgua.get(m.nome);
   if (salvo && Date.now() - salvo.em < CACHE_AGUA) return salvo.leitura;
-  const leitura = lerSanepar(caixaDe(m.nome)).then(async paradas => {
+  // Onde a água não é da Sanepar, uma parada dela é de cidade vizinha com a área passando do limite.
+  const pedido = SEM_SANEPAR.includes(m.nome) ? Promise.resolve([]) : lerSanepar(caixaDe(m.nome));
+  const leitura = pedido.then(async paradas => {
     const em = new Date();
     // Falha ao gravar não pode esconder a resposta de quem está consultando.
     const guardada = await guardarAgua(m, paradas, em).then(() => true, erro => {
