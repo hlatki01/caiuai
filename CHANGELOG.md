@@ -1,5 +1,8 @@
 # Mudanças
 
+## Portal das operadoras (28/12/2026)
+- A parte de internet leva ao portal da ESAQ, onde as operadoras informam manutenções programadas e quedas grandes.
+
 ## Avisos de dados que faltam (27/12/2026)
 - Em 37 cidades, a consulta, a página da cidade e o resumo avisam que uma parte dos moradores é de outra empresa ou de cooperativa rural, sem dados aqui.
 - Nas 55 cidades em que a água não é da Sanepar, aparece "sem dados", e não "sem interrupção". Vale também para o resumo, o histórico, o mapa e o cartão de compartilhar.

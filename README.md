@@ -10,7 +10,7 @@ Monitor de interrupções de energia, água e internet no Paraná, por rua ou ba
 
 Quando a luz ou a água acaba, a pessoa precisa saber três coisas: se é só na casa dela, desde quando e se há previsão de volta. Hoje isso é difícil:
 
-- **Cada serviço tem a sua fonte.** A Copel publica uma lista do estado, a Sanepar responde por área, sete cidades são de outras empresas de energia e as operadoras de internet não publicam nada.
+- **Cada serviço tem a sua fonte.** A Copel publica uma lista do estado, a Sanepar responde por área, sete cidades são de outras empresas de energia e as operadoras de internet só informam manutenções e quedas grandes, em outro portal.
 - **As fontes só mostram o agora.** Encerrada a interrupção, o registro some, e o morador não tem como mostrar que a rua dele vive sem luz.
 - **Ninguém avisa.** É preciso lembrar de consultar, muitas vezes sem energia e com pouca bateria.
 
@@ -57,7 +57,7 @@ Decisões que moldaram o código:
 - **Água:** em 55 cidades ela não é da Sanepar. Aparecem como "sem dados". A lista vem do SINISA (ano de 2023) e pode ter mudado.
 - **Energia:** em Guarapuava, Rio Negro, Coronel Vivida, Jacarezinho, Ribeirão Claro e Barra do Jacaré, a maioria é de outra empresa, que ainda não lemos. Elas aparecem como "sem dados". Em outras 37, uma parte dos moradores é de outra empresa ou de cooperativa rural, e o site avisa.
 - **Campo Largo:** a Cocel informa só o bairro. Sem o nome do bairro, não dá para dizer se a rua foi atingida.
-- **Internet:** depende só de relatos.
+- **Internet:** depende só de relatos. Os termos do portal da ESAQ não permitem copiar os dados, então o site só leva até ele.
 - **Histórico:** começou em 26/12/2026. O ranking exige 7 dias de coleta.
 
 ## Planos

@@ -216,6 +216,7 @@ test.describe("resposta cortada no meio", () => {
 
 test("internet: relato por operadora e gráfico", async ({ page }) => {
   await consultarRua(page);
+  await expect(page.getByRole("link", { name: "portal da ESAQ" })).toHaveAttribute("href", "https://consultaesaq.com.br/interrupcao/");
   await page.getByLabel("Operadora").selectOption("vivo");
   await page.getByLabel("Problema").selectOption("lenta");
   await page.getByRole("button", { name: "Relatar falha" }).click();

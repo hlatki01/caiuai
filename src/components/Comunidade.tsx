@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { CircleAlert, CircleCheck, Droplets, History, ThumbsDown, ThumbsUp, Users, Wifi, Zap } from "lucide-react";
+import { FonteInternet } from "@/components/FonteInternet";
 import { GraficoFaltas } from "@/components/GraficoFaltas";
 import { Button } from "@/components/ui/button";
 import {
@@ -108,7 +109,7 @@ function LinhaRelato({
 
 const PROBLEMAS = [["sem_conexao", "Sem conexão"], ["lenta", "Internet lenta"], ["oscilando", "Oscilando"]] as const;
 
-/** Internet não tem fonte oficial pública: só aparece o que os moradores contam, por operadora. */
+/** Nenhuma fonte de internet pode ser copiada para cá: só aparece o que os moradores contam, por operadora. */
 function Internet({ abertos, ocupado, onRelatar }: {
   abertos: RelatoComunidade[]; ocupado: boolean; onRelatar: (acao: "sem" | "voltou", d: { operadora: string; problema: string }) => void;
 }) {
@@ -139,7 +140,7 @@ function Internet({ abertos, ocupado, onRelatar }: {
     <div className="mt-4 rounded-xl border border-border bg-muted/40 p-4 dark:border-white/8 dark:bg-black/20">
       <p className="flex items-center gap-2 text-sm font-semibold text-foreground"><Wifi className="h-4 w-4 text-muted-foreground" /> Internet</p>
       <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
-        {abertos.length ? abertos.map(r => `${r.operadora?.nome}: ${r.problema?.toLowerCase()} desde ${fmtHoraIso(r.inicio)}`).join(" · ") : "Nenhum relato em aberto."} Só relatos de moradores: as operadoras não publicam esses dados.
+        {abertos.length ? abertos.map(r => `${r.operadora?.nome}: ${r.problema?.toLowerCase()} desde ${fmtHoraIso(r.inicio)}`).join(" · ") : "Nenhum relato em aberto."} <FonteInternet />
       </p>
       <div className="mt-3 grid gap-3 text-xs font-medium text-muted-foreground sm:grid-cols-2">
         <label>Operadora

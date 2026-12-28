@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Bell, Droplets, MapPin, Search, Wifi, Zap } from "lucide-react";
 import { Andamento, LinhaDoTempo } from "@/components/Andamento";
+import { FonteInternet } from "@/components/FonteInternet";
 import { Button } from "@/components/ui/button";
 import { buscarCidade, type DadosCidade } from "@/lib/api";
 import { contar, fmtDuracao, fmtHoraCurta, fmtHoraIso, fmtNumero, tituloBairro } from "@/lib/format";
@@ -102,7 +103,7 @@ export function PaginaLocal({ servico, cidade, bairro }: { servico?: Servico; ci
               <h2 id="internet" className="flex items-center gap-2 text-lg font-semibold"><Wifi size={18} style={{ color: "var(--internet)" }} /> Internet</h2>
               {internet.length > 0 ? <ul className="mt-3 space-y-1">{internet.map(r => <li key={r.id}><strong>{tituloBairro(r.bairro)}</strong>: {contar(r.pessoas, "pessoa relata", "pessoas relatam")} falha na {r.operadora}, desde {fmtHoraIso(r.inicio)}</li>)}</ul>
                 : <p className="mt-3 leading-relaxed">Sem concentração de relatos agora.</p>}
-              <p className="mt-2 leading-relaxed text-muted-foreground">Baseado só em relatos de moradores: as operadoras não publicam esses dados.</p>
+              <p className="mt-2 leading-relaxed text-muted-foreground"><FonteInternet /></p>
             </section>
           )}
           <section aria-labelledby="mes" className="rounded-xl border border-border bg-card p-5 text-sm">
